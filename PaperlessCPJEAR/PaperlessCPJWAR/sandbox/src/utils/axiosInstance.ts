@@ -28,15 +28,34 @@ const clearCookieBlock = (url: string | null | undefined) => {
 
 const throttleCount: {[key: string]: number} = {};
 const getThrottledSubDirectory = (url: string | undefined) => THROTTLED_SUBDIRECTORIES.find(subdir => url&&url.startsWith(subdir));
+
+const getThrottledSubDirectory2 = (url: string | undefined) => {
+
+        if(url&&url?.startsWith('http') && url?.includes('/rest/ersso')){
+
+            const throttleSubDir = url?.split('/rest/ersso')[0];
+            if (throttleSubDir) {
+                THROTTLED_SUBDIRECTORIES.push(throttleSubDir)
+                return throttleSubDir
+            }
+        }
+
+}
 THROTTLED_SUBDIRECTORIES.forEach(subdir => {
     throttleCount[subdir] = 0;
 });
 
 const throttle = (config: InternalAxiosRequestConfig<any>) => {
     const cookieTimeoutSubDir = getCookieTimeoutSubDirectory(config&&config.url);
-    const throttleSubDir = getThrottledSubDirectory(config&&config.url);
+    const throttleSubDir = (THROTTLED_SUBDIRECTORIES?.length > 0) ? getThrottledSubDirectory(config&&config.url) : getThrottledSubDirectory2(config&&config.url)
+    console.log("config url: " + config.url);
+    console.log("Throttled Sub Dir: " + THROTTLED_SUBDIRECTORIES);
+    console.log(config);
     // Adapters are used by us to mock requests and to handle wrapped requests, we will excape valve them because they don't actually hit the network... for the time being
+    // debugger
     if(config&&config.adapter) return config;
+
+    console.log("after adapter: " + throttleSubDir);
     // Throttled requests
     if(throttleSubDir){
         if(cookieTimeoutSubDir){

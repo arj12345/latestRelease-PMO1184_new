@@ -13,6 +13,9 @@ public class CPJProperties {
 	private static String mobileUser;
 	private static String mobilePW;
 	private static String mobileEnv;
+	private static String ebdtwUrl;
+	private static String pmiUrl;
+	private static String kafkaUrl;
 
 	public static String getUser() {
 		return user;
@@ -44,6 +47,30 @@ public class CPJProperties {
 	}
 
 
+	public static String getEbdtwUrl() {
+		return ebdtwUrl;
+	}
+
+	public static void setEbdtwUrl(String ebdtwUrl) {
+		CPJProperties.ebdtwUrl = ebdtwUrl;
+	}
+
+	public static String getPmiUrl() {
+		return pmiUrl;
+	}
+
+	public static void setPmiUrl(String pmiUrl) {
+		CPJProperties.pmiUrl = pmiUrl;
+	}
+
+	public static String getKafkaUrl() {
+		return kafkaUrl;
+	}
+
+	public static void setKafkaUrl(String kafkaUrl) {
+		CPJProperties.kafkaUrl = kafkaUrl;
+	}
+
 	public static boolean loadPropertiesFile() {
 
 //		SystemCheck.showSystemProps();
@@ -72,6 +99,9 @@ public class CPJProperties {
 				mobileUser = props.getProperty("mobileUser");
 				mobilePW = props.getProperty("mobilePW");
 				mobileEnv = props.getProperty("mobileEnv");
+				ebdtwUrl = props.getProperty("EBDTW_EJB_BASE");
+				pmiUrl = props.getProperty("PMI_BASE");
+				kafkaUrl = props.getProperty("KAFKA_BASE");
 			}
 		} catch (Exception e) {
 			System.out.println("Unable to load cpj.properties file at: " + path);

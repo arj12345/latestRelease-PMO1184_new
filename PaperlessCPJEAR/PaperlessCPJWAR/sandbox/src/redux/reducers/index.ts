@@ -17,6 +17,7 @@ import validationsReducer from './validations';
 import errorCodesReducer from './errorCodes';
 import logsReducer from './logs';
 import vPartDetailReducer from './vPartDetail';
+import initPropertiesReducer from './internal/initProperties';
 
 export default combineReducers({
     myInfo,
@@ -35,7 +36,8 @@ export default combineReducers({
     validationsReducer,
     errorCodesReducer,
     logsReducer,
-    vPartDetailReducer
+    vPartDetailReducer,
+    initPropertiesReducer
 });
 
 

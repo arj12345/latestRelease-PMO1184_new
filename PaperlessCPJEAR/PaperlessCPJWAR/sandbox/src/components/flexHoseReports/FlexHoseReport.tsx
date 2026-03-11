@@ -10,6 +10,7 @@ import { getXREFsSignData, loadAllPagesForFlexHoseReport, searchXREFsByHullandSy
 import { Options } from "../../redux/common";
 import {
   getAllXREFsByHullSystemTypeLeadTrade,
+  selectInitProperties,
   selectMyInfo,
   selectXREFsSignDataRequest
 } from "../../redux/selectors";
@@ -18,7 +19,6 @@ import { ThisMayTakeFewMinutes } from "../../utils/ThisMayTakeFewMinutes";
 import getProcessType from "../../utils/ers";
 
 import { saveAs } from 'file-saver'; // Or include it via a script tag
-import { EBDTW_EJB_BASE } from "../../constants/Urls";
 import { SystemTypeAndLeadTradeSearchResults } from "../../model/ers/ErsSearch";
 import { isFlexHose } from "../../utils/processTypeChecks";
 import { getArrayMergedAndSorted, getCurrentTimestampYYMMDDHHMM, sortFlexHoseReportFunction } from "./flexhoseUtils";
@@ -47,6 +47,8 @@ export function FlexHoseReport({ flexReport, ersDetails, isStructural, setFlexRe
   const flexHoseSearchResults = useSelector((state: RootState) => getAllXREFsByHullSystemTypeLeadTrade(state, numberOfPagesByHull, hullSerial, "F"));
   const paperlessSignatures = useSelector((state: RootState) => selectXREFsSignDataRequest(state, PROCESS_TYPES.FLEXHOSE, hullSerial));
   const installSignatures = useSelector((state: RootState) => selectXREFsSignDataRequest(state, PROCESS_TYPES.FLEXHOSEI, hullSerial));
+  const ip = useSelector((state: RootState) => selectInitProperties(state));
+
 
   const zeroSigns = "Zero Paperless Signatures Found."
 
@@ -342,7 +344,7 @@ export function FlexHoseReport({ flexReport, ersDetails, isStructural, setFlexRe
     if (fabValue) {
       worksheet.getCell(`X${startIndex + 1}`).value = {
         text: fabValue,
-        hyperlink: `${EBDTW_EJB_BASE}/Mobile_ERS/${fabValue}/`
+        hyperlink: `${ip?.initializePropertiesRequest?.data?.ebdtwUrl}/Mobile_ERS/${fabValue}/`
       }
     }
     // Optional: Style the cell to visually indicate it's a hyperlink
@@ -359,7 +361,7 @@ export function FlexHoseReport({ flexReport, ersDetails, isStructural, setFlexRe
     if (installValue !== "") {
       worksheet.getCell(`X${startIndex + 3}`).value = {
         text: installValue,
-        hyperlink: `${EBDTW_EJB_BASE}/Mobile_ERS/${installValue}/`
+        hyperlink: `${ip?.initializePropertiesRequest?.data?.ebdtwUrl}/Mobile_ERS/${installValue}/`
       }
     }
 

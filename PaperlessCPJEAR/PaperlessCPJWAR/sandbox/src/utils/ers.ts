@@ -16,7 +16,7 @@ import {
   PROCESS_TYPES,
   RTFILE, WELDINT_OR_FINAL
 } from '../constants/Strings';
-import {ERSOverallSeqData, GatherAllData, Override} from '../model/internal/Miscellaneous';
+import {ERSOverallSeqData, GatherAllData, Comment, Override} from '../model/internal/Miscellaneous';
 import {checkForEditorialOverride} from "./overrides";
 import {
   checkForRTPerformed,
@@ -309,12 +309,39 @@ export function filterComments (ersDetails: ErsDetails, overallSeqData: ERSOvera
   const filteredComments: DesktopComment[] = [];
   const desktopComments = ersDetails?.comments || []
   const overallSeqDataSeqs = overallSeqData.map((seqData) => seqData.xrefSeq)
-
+  
   for (let i = 0; i < desktopComments.length; i++) {
     const commentSequence = desktopComments[i].sequence
     if (!overallSeqDataSeqs.includes(commentSequence)) {
       filteredComments.push(desktopComments[i])
     }
+  }
+  
+  return filteredComments
+}
+
+export function filterERSCutChitComments(selectedSequence: string, ersFilteredComments: DesktopComment[], gatherAllData: GatherAllData) {
+
+  const filteredComments: DesktopComment[] = [];
+  if (!gatherAllData?.comments) {
+    return ersFilteredComments;
+  }
+
+  //Traverse down from currently selected sequence
+  for (let i = 0; i < parseInt(selectedSequence); i++) {
+    const ccComments = gatherAllData?.comments?.filter(comment => comment?.processCode && comment.commentType === "CC" && parseInt(comment.xrefSeq) === i);
+    const processDefCombinedComment = (ccComments?.length > 0) ? `${ccComments[0].processCode}${ccComments[0].deficiencyCode} ${ccComments[0].processDescription} ${ccComments[0].deficiencyDescription}` : ""
+
+    //Only check for duplicates if a CC record was found.  This should filter out 
+    ccComments && ersFilteredComments && ersFilteredComments.map(ersComment => {
+      if (parseInt(ersComment?.sequence) === i) {
+
+        if (ersComment?.comment !== ccComments[0]?.comments?.toUpperCase() && !processDefCombinedComment.includes(ersComment?.comment)) {
+          filteredComments.push(ersComment)
+        }
+      }
+    })
+
   }
 
   return filteredComments

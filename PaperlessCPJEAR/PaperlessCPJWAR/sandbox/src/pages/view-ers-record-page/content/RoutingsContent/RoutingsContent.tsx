@@ -7,7 +7,7 @@ import {
     selectProcessData,
     selectStopLightStatus
 } from "../../../../redux/selectors";
-import getProcessType, {filterComments} from "../../../../utils/ers";
+import getProcessType, {filterComments, filterERSCutChitComments} from "../../../../utils/ers";
 import {PROCESS_TYPES} from "../../../../constants/Strings";
 import React, {useContext, useMemo} from "react";
 import {Grid} from "@mui/material";
@@ -50,11 +50,13 @@ export function RoutingsContent(props: ContentProps) {
     })
 
     const comments = useMemo(() => {
-
         const filteredComments = filterComments(ersDetails, overallSeqData || [])
+        
+        //CGOLDM-2829 - Remove from UI the Cut Chit comments that get created to ERS, they are not needed in mers.
+        const filteredOutCutChitComments =  filterERSCutChitComments(selectedSequence, filteredComments, gatherAllData || []) 
 
         return [
-            ...CardCommentAdapter(filteredComments),
+            ...CardCommentAdapter(filteredOutCutChitComments),
             ...CardCommentAdapter(gatherAllData.comments),
             ...AccordionRoutingToCardCommentAdapter(cpjRoutings),
             ...AccordionRoutingToCardCommentAdapter(desktopRoutings),

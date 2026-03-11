@@ -453,10 +453,6 @@ export interface InitializeJointState extends Omit<ReduxCache, 'data'> {
     data: ERSOverallData | null
 }
 
-export interface InitializeState extends Omit<ReduxCache, 'data'> {
-    data: string | null
-}
-
 export interface CutChitState extends Omit<ReduxCache, 'data'> {
     data: string | null
 }

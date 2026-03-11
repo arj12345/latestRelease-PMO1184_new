@@ -4,6 +4,7 @@ import javax.ejb.SessionContext;
 import javax.persistence.EntityManager;
 
 import com.gdeb.chason.Chason;
+import com.gdeb.pplscpj.backend.json.CpjPropertiesResponse;
 import com.gdeb.pplscpj.backend.json.SimpleResponse;
 import com.gdeb.pplscpj.config.CPJProperties;
 import com.gdeb.pplscpj.config.SystemCheck;
@@ -22,14 +23,21 @@ public class InitializeCPJ extends Transaction {
 
 		CPJProperties.loadPropertiesFile();
 		
-		String allSystemCheckValues = SystemCheck.getSystemProps();
+		//String allSystemCheckValues = SystemCheck.getSystemProps();
 
 //		System.out.println("Paperless User: " + CPJProperties.getUser());
 //		System.out.println("Paperless Password: " + CPJProperties.getPw());
 
 //		SimpleResponse response = new SimpleResponse(true, "CPJ Properties File Loaded Successfully.");
 
-		SimpleResponse response = new SimpleResponse(true, "CPJ Properties File Loaded Successfully.  **** BEGIN ****  " + allSystemCheckValues);
+		
+		
+		CpjPropertiesResponse cpjResponse = new CpjPropertiesResponse(CPJProperties.getEbdtwUrl(),CPJProperties.getPmiUrl(),CPJProperties.getKafkaUrl());
+		
+		
+		//SimpleResponse response = new SimpleResponse(true, "CPJ Properties File Loaded Successfully.  **** BEGIN ****  " + allSystemCheckValues);
+		
+		SimpleResponse response = new SimpleResponse(true, "CPJ Properties File Loaded Successfully.", Chason.convert(cpjResponse));
 		
 		if(CPJProperties.getUser() == null || CPJProperties.getPw() == null) {
 			response = new SimpleResponse(false, "CPJ Properties Failed to Load");

@@ -31,7 +31,9 @@ export default function UserProvider(props: UserProviderProps) {
     }, []);
 
     useEffect(() => {
-        dispatch(requestMyInfo({cancelTokenSource: null})).catch(Error);
+        dispatch(initializeProperties({cancelTokenSource:null})).then(() => {
+            dispatch(requestMyInfo({cancelTokenSource: null})).catch(Error);
+        }).catch(Error);
         dispatch(getAllErrorCodes({cancelTokenSource: null})).catch(Error);
         dispatch(getPreferences({cancelTokenSource: null})).catch((err) => {
 
@@ -44,7 +46,6 @@ export default function UserProvider(props: UserProviderProps) {
                 severity: 'error'
             })
         });
-        dispatch(initializeProperties({cancelTokenSource:null})).catch(Error);
     }, [dispatch])
 
 

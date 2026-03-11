@@ -125,10 +125,6 @@ export const selectInitializeJointRequest = (state: RootState, xref: string, seq
     return state.miscellaneousReducer.initializeJointRequests[key];
 };
 
-export const selectInitializePropertiesRequest = (state: RootState) => {
-    return state.miscellaneousReducer.initializePropertiesRequest;
-};
-
 export const selectCutChitRequest = (state: RootState, xref: string, seq: string) => {
     const key = `${xref}_${seq}`;
     return state.miscellaneousReducer.cutChitRequests[key];

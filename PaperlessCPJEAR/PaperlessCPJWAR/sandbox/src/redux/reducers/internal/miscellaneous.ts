@@ -18,7 +18,6 @@ import {
     GetStopLightStatusesState,
     GetSummaryThicknessDataState,
     InitializeJointState,
-    InitializeState,
     IsERSUpToDateState,
     OverridesState,
     PostOverrideState,
@@ -53,7 +52,6 @@ import {
     GET_THICKNESS_SUMMARY_ACTION_TYPES,
     GET_WELDER_COUNT_AND_CHECK_FOR_FINAL_SIGN_ACTION_TYPES,
     INITIATE_CPJ_JOINT_ACTION_TYPES,
-    INITIATE_CPJ_PROPERTIES_ACTION_TYPES,
     IS_ERS_UP_TO_DATE_ACTION_TYPES,
     POST_CPJ_CUT_CHIT_ACTION_TYPES,
     POST_KAFKA_EVENT_ACTION_TYPES,
@@ -64,9 +62,10 @@ import {
     INSERT_ATTACHMENT_ACTION_TYPES,
     GET_ATTACHMENT_BLOBS_ACTION_TYPES,
     KICK_ATTACHMENT_ACTION_TYPES,
-    DELETE_ATTACHMENT_ACTION_TYPES,
-    GET_OQE_FOR_PROCESS_TYPE_ACTION_TYPES,
-    GET_XREFS_SIGN_DATA_ACTION_TYPES, BI_METALLIC_VALIDATION_TYPES
+    DELETE_ATTACHMENT_ACTION_TYPES, 
+    GET_OQE_FOR_PROCESS_TYPE_ACTION_TYPES, 
+    GET_XREFS_SIGN_DATA_ACTION_TYPES,
+    BI_METALLIC_VALIDATION_TYPES
 } from "../../actions";
 import { NET_STATUS } from "../../common";
 
@@ -226,7 +225,6 @@ interface IDefaultState {
     kafkaCodeForEvent: GetKafkaCodeForEventByActionPTState,
     addCommentToErsCpj: AddCommentToErsCpjByXrefSeqState,
     initializeJointRequests: InitializeJointByXrefSeqState
-    initializePropertiesRequest: InitializeState | null,
     cutChitRequests: CutChitByXrefSeqState,
     checkWelderCountRequests: WelderCountByXrefSeqWeldCountLayerState,
     finalLayerOqeRequests: GetOqeForFinalLayerByXrefSeqLayerState,
@@ -263,7 +261,6 @@ const defaultState: IDefaultState = {
     kafkaCodeForEvent: {},
     addCommentToErsCpj: {},
     initializeJointRequests: {},
-    initializePropertiesRequest: null,
     cutChitRequests: {},
     checkWelderCountRequests: {},
     finalLayerOqeRequests: {},
@@ -437,19 +434,12 @@ export default function miscellaneousReducer(state: IDefaultState = defaultState
             return {...state, addCommentToErsCpj: {...state.addCommentToErsCpj, [xrefSeqKey]: {...DEFAULT_FAILURE_PROPS(action)}}};
 
         case INITIATE_CPJ_JOINT_ACTION_TYPES[NET_STATUS.REQUEST_TYPE]:
-            return {...state, initializeJointRequests: {...state.initializeJointRequests, [xrefSeqKey]: {...DEFAULT_REQUEST_PROPS(action)}}};
+            return { ...state, initializeJointRequests: { ...state.initializeJointRequests, [xrefSeqKey]: { ...DEFAULT_REQUEST_PROPS(action) } } };
         case INITIATE_CPJ_JOINT_ACTION_TYPES[NET_STATUS.SUCCESS_TYPE]:
-            return {...state, initializeJointRequests: {...state.initializeJointRequests, [xrefSeqKey]: {...DEFAULT_SUCCESS_PROPS(action)}}};
-        case INITIATE_CPJ_JOINT_ACTION_TYPES[NET_STATUS.FAILURE_TYPE]:   
-            return {...state, initializeJointRequests: {...state.initializeJointRequests, [xrefSeqKey]: {...DEFAULT_FAILURE_PROPS(action)}}};
+            return { ...state, initializeJointRequests: { ...state.initializeJointRequests, [xrefSeqKey]: { ...DEFAULT_SUCCESS_PROPS(action) } } };
+        case INITIATE_CPJ_JOINT_ACTION_TYPES[NET_STATUS.FAILURE_TYPE]:
+            return { ...state, initializeJointRequests: { ...state.initializeJointRequests, [xrefSeqKey]: { ...DEFAULT_FAILURE_PROPS(action) } } };
 
-        case INITIATE_CPJ_PROPERTIES_ACTION_TYPES[NET_STATUS.REQUEST_TYPE]:
-            return {...state, initializePropertiesRequest: {...DEFAULT_REQUEST_PROPS(action)}};
-        case INITIATE_CPJ_PROPERTIES_ACTION_TYPES[NET_STATUS.SUCCESS_TYPE]:
-            return {...state, initializePropertiesRequest: {...DEFAULT_SUCCESS_PROPS(action)}};
-        case INITIATE_CPJ_PROPERTIES_ACTION_TYPES[NET_STATUS.FAILURE_TYPE]:   
-            return {...state, initializePropertiesRequest: {...DEFAULT_FAILURE_PROPS(action)}};
-            
         case POST_CPJ_CUT_CHIT_ACTION_TYPES[NET_STATUS.REQUEST_TYPE]:
             return {...state, cutChitRequests: {...state.cutChitRequests, [xrefSeqKey]: {...DEFAULT_REQUEST_PROPS(action)}}};
         case POST_CPJ_CUT_CHIT_ACTION_TYPES[NET_STATUS.SUCCESS_TYPE]:   

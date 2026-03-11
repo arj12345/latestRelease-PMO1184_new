@@ -153,7 +153,7 @@ export const getPQSValidationPayload = (targetOQE: RoutingTypeOqe, userInfo: Use
   //PQS and OQE dynamic match found.  Get qualid from oqe additional reqs
   const additReqs = JSON.parse(targetOQE.additionalRequirements);
 
-  let payloadPQS;
+  let payloadPQS : any;
 
   const listItemsAdditionalData = additReqs.listItemsAdditionalData;
 
@@ -177,10 +177,10 @@ export const getPQSValidationPayload = (targetOQE: RoutingTypeOqe, userInfo: Use
   return payloadPQS;
 }
 
-export const validateAllPQSQualifications = (userInfo: User, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, pqsOQEsToValidate: any, signatureNonStructuralForm: RoutingTypeOqe[], setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper:boolean, errorsAndWarnings: ErrorsAndWarnings) => {
+export const validateAllPQSQualifications = (dispatch: DispatchType, userInfo: User, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, pqsOQEsToValidate: any, signatureNonStructuralForm: RoutingTypeOqe[], setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper:boolean, errorsAndWarnings: ErrorsAndWarnings) => {
 
   const validateAllPQSQualifications = pqsOQEsToValidate.map((oqeToValidate: string) =>
-    validatePQSQualification(userInfo, signatureNonStructuralForm, setErrors, oqeToValidate, setWarnings, isSuper, errorsAndWarnings)
+    validatePQSQualification(dispatch, userInfo, signatureNonStructuralForm, setErrors, oqeToValidate, setWarnings, isSuper, errorsAndWarnings)
   )
 
   //Promise.all takes an array of promises as input, and then returns a single Promise as output.
@@ -197,14 +197,17 @@ export const validateAllPQSQualifications = (userInfo: User, setErrors: React.Di
 
 
 
-export const validatePQSQualification = async (userInfo: User, signatureNonStructuralForm: RoutingTypeOqe[], setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, oqeToValidate: string, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper:boolean, errorsAndWarnings: ErrorsAndWarnings) => {
+export const validatePQSQualification = async (dispatch: DispatchType, userInfo: User, signatureNonStructuralForm: RoutingTypeOqe[], setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, oqeToValidate: string, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper:boolean, errorsAndWarnings: ErrorsAndWarnings) => {
 
   let pqsError = false
 
   const dynamicPQSoqes = signatureNonStructuralForm.filter((oqe) => oqe.oqe === oqeToValidate)
 
   //dynamicPQSoqe should be e.g. NDT_PROCEDURE for all P1 cases
-  const r = await axios.post(VALIDATE_CPJ_PQS, getPQSValidationPayload(dynamicPQSoqes[0], userInfo))
+  const r = await dispatch(validateCpjPqs({ cancelTokenSource: null, forceRefresh: true }, getPQSValidationPayload(dynamicPQSoqes[0], userInfo), true))
+
+
+  // const r = await axios.post(VALIDATE_CPJ_PQS, getPQSValidationPayload(dynamicPQSoqes[0], userInfo))
 
   if (r.data.status.status === "Failed") {  //The service can pass with 200 but return Failed status with null data.  e.g. 5X or NA does not require pqs validation and will return null for isqualifiedoutput
     if(isSuper){

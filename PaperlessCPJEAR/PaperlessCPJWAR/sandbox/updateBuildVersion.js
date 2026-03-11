@@ -38,7 +38,7 @@ function updateBuildVersion(updateType) {
 
     if( updateType !== updateTypes.NONE ) {
 
-        const npmVersion = spawn('npm.cmd', ['version', `${updateType}`, '--no-git-tag-version']);
+        const npmVersion = spawn('npm.cmd', ['version', `${updateType}`, '--no-git-tag-version'], {shell: true} );
 
         npmVersion.stderr.on('data', (data) => {
             console.error(data.toString());

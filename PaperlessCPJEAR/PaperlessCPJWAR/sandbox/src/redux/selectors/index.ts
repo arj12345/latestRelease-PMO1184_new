@@ -15,3 +15,4 @@ export * from './validations';
 export * from './errorCodes/errorCodes';
 export * from './logs/logs';
 export * from './vPartDetail/vPartDetail';
+export * from './initProperties';

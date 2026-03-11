@@ -22,21 +22,28 @@ export const validatePOLY = (ersDetails: ErsDetails, signatures: SignatureWithOQ
     }
     if(currentRouting === POLY_LAYER){
         if((oqe.oqe === "LAYER_THICKNESS1" || oqe.oqe === "LAYER_THICKNESS2" || oqe.oqe === "LAYER_THICKNESS3")){
-           // debugger
+            const lastLayerOqeValue = signatureNonStructuralForm.find((oqe) => oqe.oqe === "LAST_LAYER")?.value
             const number = oqe.oqe.slice(-1)
             const overallTotalFloat = (number === "1" ? thicknessSummaryData?.overallTotal?.T1Float : number === "2" ? thicknessSummaryData?.overallTotal.T2Float : thicknessSummaryData?.overallTotal.T3Float) || 0
             const designSpace = (number === "1" ? bayDesignReqs?.polyInstallReq?.designSpace1 : number === "2" ? bayDesignReqs?.polyInstallReq?.designSpace2 : bayDesignReqs?.polyInstallReq?.designSpace3) || "0"
-            validateLayerMaxThickness(overallTotalFloat, oqe.oqe, oqe.value, number, designSpace, setErrors, setWarnings, isSuper, errorsAndWarnings, bayDesignReqs?.polyInstallReq?.designSpace1)
+            const minNeutron = (number === "1" ? bayDesignReqs?.polyInstallReq?.minNeutronShieldThickness1 : number === "2" ? bayDesignReqs?.polyInstallReq?.minNeutronShieldThickness2 : bayDesignReqs?.polyInstallReq?.minNeutronShieldThickness3) || "0"
+            validateLayerMinMaxThickness(overallTotalFloat, oqe.oqe, oqe.value, number, designSpace, setErrors, setWarnings, isSuper, errorsAndWarnings, bayDesignReqs?.polyInstallReq?.designSpace1, lastLayerOqeValue, minNeutron, signatures)
         }
         if(oqe.oqe === "LAST_LAYER" && oqe.value === "YES"){
             const washerLayerOqeValue = signatureNonStructuralForm.find((oqe) => oqe.oqe === "WASHER_LAYER")?.value
             validateNumberOfWasherLayers(washerLayerOqeValue, bayDesignReqs, thicknessSummaryData, setErrors, setWarnings, isSuper, errorsAndWarnings)
         }
-
+        if(oqe.oqe === "POLY_KIND"){
+            verifyPreviousLayers(signatures, oqe, setErrors, setWarnings, errorsAndWarnings, isSuper)
+        }
     }
     if(currentRouting === NQCI){
         validateNQCIYesNo(signatures, oqe, setErrors, setWarnings, errorsAndWarnings, isSuper)
     }
+
+}
+
+export function validateThicknessGreaterThanMin(bayDesignReqs: PolyInstallRequirements | null, thicknessSummaryData: PolySummaryThicknessData | null, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, errorsAndWarnings: ErrorsAndWarnings){
 
 }
 
@@ -94,10 +101,11 @@ export function validateNumberOfWasherLayers(washerLayerOqeValue: string, bayDes
     }
 }
 
-export function validateLayerMaxThickness(overallTotalFloat: number, oqeName: string, value: string, layerNumber: string, designSpace: string,  setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, errorsAndWarnings: ErrorsAndWarnings, designSpace1: string | undefined) {
+export function validateLayerMinMaxThickness(overallTotalFloat: number, oqeName: string, value: string, layerNumber: string, designSpace: string,  setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, errorsAndWarnings: ErrorsAndWarnings, designSpace1: string | undefined, lastLayerOqeValue: string, minNeutron: string, signatures: SignatureWithOQESAndFiller[]) {
     if (designSpace1) { //old code was checking only on bayDesignReqs?.polyInstallReq?.designSpace1, replicated it that way in new code
         const oqeValueAsNumber = convertStringToNumber(value)
-        const maxThickness = convertStringToNumber(designSpace)
+        //CR34432 CGOLDM-2705 We are now allowing up to 3 inches over design space for the user entry on ply pre, so we are allowing that here as well
+        const maxThickness = designSpace === "0" ? 0 : convertStringToNumber(designSpace) + 3
         const overallThickness = overallTotalFloat + oqeValueAsNumber
 
         if (overallThickness > maxThickness) {
@@ -108,6 +116,37 @@ export function validateLayerMaxThickness(overallTotalFloat: number, oqeName: st
             else{
                 setErrors((prev) => ({ ...prev, [oqeName]: `The maximum thickness for T${layerNumber} has been exceeded. The maximum design space is ${maxThickness}` }));
                 errorsAndWarnings.errors = true
+            }
+
+        }
+
+        //If last layer is YES, then we also need to check to make sure our total thickness for a layer is greater than the minimum neutron
+        if(lastLayerOqeValue==="YES"){
+            const minNeutronNumber = convertStringToNumber(minNeutron)
+
+            if(overallThickness < minNeutronNumber){
+                if(isSuper){
+                    setWarnings((prev) => ({ ...prev, [oqeName]: `The total thickness for T${layerNumber} has not met the minimum neutron thickness. The minimum is ${minNeutron}` }));
+                    errorsAndWarnings.warnings = true
+                }
+                else{
+                    setErrors((prev) => ({ ...prev, [oqeName]: `The total thickness for T${layerNumber} has not met the minimum neutron thickness. The minimum is ${minNeutron}` }));
+                    errorsAndWarnings.errors = true
+                }
+            }
+        }
+
+        //Warning if the total thickness after the users input exceeded what was entered on the PLY PRE step
+        const validPlyPreSign = signatures.find((sig) => sig.signature.routingType === "PLY PRE" && isGoodSign(sig.signature))
+        if(validPlyPreSign){
+            const previousOqe = validPlyPreSign.oqesCollection.find((oqe) => oqe.name === `AVAILABLE_POLY_DEPTH${layerNumber}`)
+            const previousValue = previousOqe?.value?.trim() || ""
+            const plyPreThickness = convertStringToNumber(previousValue)
+            if(previousValue){
+                if(overallThickness > plyPreThickness){
+                    setWarnings((prev) => ({ ...prev, [`HIGHER_THAN_INPUT_WARN_${layerNumber}`]: `The total thickness for T${layerNumber} (${overallThickness}) is greater than what was entered for Depth ${layerNumber} on the PLY PRE step (${previousValue}).` }));
+                    errorsAndWarnings.warnings = true
+                }
             }
 
         }
@@ -179,6 +218,42 @@ export function validateTotalThickness (thicknessSummary: PolySummaryThicknessDa
     return errorMessages
 }
 
+// CR34432 CGOLDM-2707
+// A hard-stop error shall be presented to the user during PLY LAYER routing signoff if the "Poly Kind" is switched from Sheet (PE or PPC) and Bead (SPP) between layers.
+function verifyPreviousLayers(signatures: SignatureWithOQESAndFiller[], oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, errorsAndWarnings: ErrorsAndWarnings, isSuper: boolean) {
+    const validPlyLayerSigns = signatures.filter((sig) => sig.signature.routingType === "PLY LAYER" && isGoodSign(sig.signature))
+
+    for(let sig of validPlyLayerSigns){
+
+        const previousOqe = sig.oqesCollection.find((oqe) => oqe.name === "POLY_KIND")
+
+        if(oqe.value === "SPP" && (previousOqe?.value === "PPC" || previousOqe?.value === "PE")){
+            if(isSuper){
+                setWarnings((prev) => ({ ...prev, [oqe.oqe]: `PE and/or PPC were used to install previous poly layers. You cannot select SPP as the Poly kind used.` }));
+                errorsAndWarnings.warnings = true
+            }
+            else{
+                setErrors((prev) => ({ ...prev, [oqe.oqe]: `PE and/or PPC were used to install previous poly layers. You cannot select SPP as the Poly kind used.` }));
+                errorsAndWarnings.errors = true
+            }
+        }
+        else if((oqe.value === "PPC" || oqe.value === "PE") && previousOqe?.value === "SPP"){
+            if(isSuper){
+                setWarnings((prev) => ({ ...prev, [oqe.oqe]: `SPP was used to install previous poly layers. You cannot select PE or PPC as the Poly kind used.` }));
+                errorsAndWarnings.warnings = true
+            }
+            else{
+                setErrors((prev) => ({ ...prev, [oqe.oqe]: `SPP was used to install previous poly layers. You cannot select PE or PPC as the Poly kind used.` }));
+                errorsAndWarnings.errors = true
+            }
+        }
+
+    }
+
+
+}
+
+
 function validateNQCIYesNo(signatures: SignatureWithOQESAndFiller[], oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, errorsAndWarnings: ErrorsAndWarnings, isSuper: boolean) {
 
     const firstPlyLayerSign = signatures.find((sig) => sig.signature.routingType === "PLY LAYER" && isGoodSign(sig.signature) && sig.signature.subRoute === 1)
@@ -236,9 +311,13 @@ function validateNQCIYesNo(signatures: SignatureWithOQESAndFiller[], oqe: Routin
 
 function validatePolyDepth (oqeName: string, depth: string, layerNumber: string, bayDesignReqs: PolyInstallRequirements | null ,  setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, errorsAndWarnings: ErrorsAndWarnings) {
 
-    if (depth && bayDesignReqs?.polyInstallReq?.minNeutronShieldThickness1) {
-        const depthnumber = convertStringToNumber(depth)
-        if (depthnumber && depthnumber !== 0) {
+    //CR34432 CGOLDM-2705
+    //Any user input on "Enter Depth 1/2/3" in PLY PRE routing signoff that is outside the +/- 3/8 inch tolerance allowance of the Design Space shall present a warning message to the user, but allow the signature to go through successfully. Tolerance check to be performed against T1, T2 and T3 (if applicable).
+    //The only hard stop error condition that will prevent a signature is when the "Enter Depth 1/2/3" value is 3 inches or greater than the defined Design Space. A user entry that is below Min Shld Thk is allowed.
+    const tolerance = .375
+
+    if (bayDesignReqs?.polyInstallReq?.minNeutronShieldThickness1) {
+
             let designSpace = 0
             let minThickness = 0
             switch (convertStringToNumber(layerNumber)) {
@@ -255,27 +334,68 @@ function validatePolyDepth (oqeName: string, depth: string, layerNumber: string,
                     minThickness = convertStringToNumber(bayDesignReqs.polyInstallReq.minNeutronShieldThickness3) || 0
                     break
             }
-            if (depthnumber < minThickness) {
+
+
+            //The user can enter a value up to 3 inches greater than the design space. however we do not want this to apply if no design space data exists
+            const additionalTolerance = designSpace ? 3 : 0
+            //CR34432 CGOLDM-2705
+            // if we have a designSpace number that is not zero, add the tolerance
+            let designSpaceWithTolerance = designSpace == 0 ? designSpace : designSpace + tolerance
+            let designSpaceMinusTolerance = designSpace == 0 ? designSpace : designSpace - tolerance
+
+            if(depth){
+                const depthnumber = convertStringToNumber(depth)
+
+                //The entered depth for Depth X is less than the min required shielding of YY.
+                if (depthnumber < minThickness) {
+                    if(isSuper){
+                        setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is less than the min required shielding of ${minThickness}` }));
+                        errorsAndWarnings.warnings = true
+                    }
+                    else{
+                        setErrors((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is less than the min required shielding of ${minThickness}` }));
+                        errorsAndWarnings.errors = true
+                    }
+
+                }
+                //The entered depth for Depth X is greater than the max design space of YY.
+                if (depthnumber > designSpaceWithTolerance) {
+                    setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is greater than the design space of ${designSpace} and outside a 3/8 inch tolerance` }));
+                    errorsAndWarnings.warnings = true
+
+                }
+                //The entered depth for Depth X is greater than the max design space of YY but within the 3/8 in tolerance.
+                if((depthnumber > designSpace) && (depthnumber <= designSpaceWithTolerance)){
+                    setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is greater than the design space of ${designSpace} but within a 3/8 inch tolerance.` }));
+                    errorsAndWarnings.warnings = true
+                }
+                //The entered depth for Depth X is greater than the min design space of YY but not within the 3/8 in tolerance of the max.
+                if((depthnumber >= minThickness) && (depthnumber < designSpaceMinusTolerance)){
+                    setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is outside of a 3/8 inch tolerance.` }));
+                    errorsAndWarnings.warnings = true
+                }
+                //The entered depth for Depth X is 3 inches or greater than the max design space of YY.
+                if(depthnumber >= designSpace + additionalTolerance){
+                    if(isSuper){
+                        setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is ${additionalTolerance ? '3 inches or' : '' } greater than the design space of ${designSpace}.` }));
+                        errorsAndWarnings.warnings = true
+                    }
+                    else{
+                        setErrors((prev) => ({ ...prev, [oqeName]: `The entered depth for Depth ${layerNumber} is ${additionalTolerance ? '3 inches or' : '' } greater than the design space of ${designSpace}.` }));
+                        errorsAndWarnings.errors = true
+                    }
+                }
+            } //if we have a design space but no corresponding depth entry, that is an error condition
+            else if(!depth && designSpace){
                 if(isSuper){
-                    setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for depth ${layerNumber} cannot be less than the minimum required thickness. The minimum required thickness is ${minThickness}` }));
+                    setWarnings((prev) => ({ ...prev, [oqeName]: `Depth ${layerNumber} has corresponding design space data. Entry is required.` }));
                     errorsAndWarnings.warnings = true
                 }
                 else{
-                    setErrors((prev) => ({ ...prev, [oqeName]: `The entered depth for depth ${layerNumber} cannot be less than the minimum required thickness. The minimum required thickness is ${minThickness}` }));
+                    setErrors((prev) => ({ ...prev, [oqeName]: `Depth ${layerNumber} has corresponding design space data. Entry is required.` }));
                     errorsAndWarnings.errors = true
                 }
             }
-            if (depthnumber > designSpace) {
-                if(isSuper){
-                    setWarnings((prev) => ({ ...prev, [oqeName]: `The entered depth for depth ${layerNumber} cannot be greater than the design space. The max design space is ${designSpace}` }));
-                    errorsAndWarnings.warnings = true
-                }
-                else{
-                    setErrors((prev) => ({ ...prev, [oqeName]: `The entered depth for depth ${layerNumber} cannot be greater than the design space. The max design space is ${designSpace}` }));
-                    errorsAndWarnings.errors = true
-                }
-            }
-        }
 
     }
 
