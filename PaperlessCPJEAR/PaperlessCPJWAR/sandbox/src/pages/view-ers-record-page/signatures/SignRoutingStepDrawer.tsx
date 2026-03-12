@@ -98,7 +98,7 @@ import {
   P1_TACK,
   P1_WELDROOT, P2_BASE_MAT_WELD_BUILD_UP,
   P2_CORRECT_RECORD,
-  P2_FINAL_LAYER_VT, P2_RECORDS_REVIEW, P2_REFIT, P2_ROOT_UNSAT_CORRECTED, PIP_TRADE_RTI_P1,
+  P2_FINAL_LAYER_VT, P2_GRADE_A, P2_RECORDS_REVIEW, P2_REFIT, P2_ROOT_UNSAT_CORRECTED, PIP_TRADE_RTI_P1,
   POLY_CHECK, POLY_FINAL_ERS_ROUTING,
   POLY_LAYER, POLY_PRE,
   PROCESS_TYPES, SHEET_FAB_VT_INSP_F1, SHT_LAND_VT_INSP_L3,
@@ -484,6 +484,8 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
   const [signatureType, setSignatureType] = React.useState<SignType>(initialSignTypeSelection);
 
   const userInfo = useSelector((state: RootState) => selectMyInfo(state))?.data as User;
+  const isGradeADeptRestricted = processType === PROCESS_TYPES.P2 && currentRouting === P2_GRADE_A &&
+  userInfo?.departmentnumber !== '423' && userInfo?.departmentnumber !== '936'
   const pendingSignaturesResponse = useSelector((state: RootState) => selectPendingSignatures(state, xref, ersDetails.sequence));
   const pendingSignatures = pendingSignaturesResponse?.data;
   const permissions = useSelector((state: RootState) => selectPermissions(state, processType));
@@ -2567,7 +2569,7 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
           )}
         </DrawerContainer>
         <div style={{ padding: '1rem 1.5rem' }}>
-          <Button disabled={isSubmitDisabled || isValidating || isSignOffLoading || isLoading} variant='contained' fullWidth onClick={handleExecuteSign}>
+          <Button disabled={isSubmitDisabled || isValidating || isSignOffLoading || isLoading || isGradeADeptRestricted} variant='contained' fullWidth onClick={handleExecuteSign}>
             Submit {isSignOffLoading || isValidating ? <CircularProgress sx={{ marginLeft: '.25rem' }} size={25} /> : ''}
           </Button>
         </div>
