@@ -29,7 +29,7 @@ import {useSelector} from "react-redux";
 
 export const validateP2Services = async (signValidationProps: SignDrawerValidationProps) => {
 
-    const { userInfo, currentRouting, setErrors, setWarnings, signatureNonStructuralForm, dispatch, ersDetails, ersInfo, requiredValidations, overrides = [], isSuper, errorsAndWarnings} = signValidationProps;
+    const { userInfo, currentRouting, setErrors, setWarnings, signatureNonStructuralForm, dispatch, ersDetails, ersInfo, requiredValidations, overrides = [], isSuper, errorsAndWarnings, signatures} = signValidationProps;
 
 
     const pqsOQEsToValidate: any = pqsDynamicOQEValidationRequired(requiredValidations)
@@ -62,7 +62,7 @@ export const validateP2Services = async (signValidationProps: SignDrawerValidati
         //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index and that will give us just the tech sheet
         const techSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
         if(BI_METALLIC_TECH_SHEETS.includes(techSheet) && currentRouting != P2_BASE_MAT_WELD_BUILD_UP){
-            await validateBiMetallicPreHeat(dispatch, ersInfo, setErrors, signatureNonStructuralForm, true, errorsAndWarnings, techSheet)
+            await validateBiMetallicPreHeat(dispatch, ersInfo, setErrors, signatureNonStructuralForm, true, errorsAndWarnings, techSheet, signatures)
         }
         else{
             await validatePreHeatInterpass(dispatch, ersInfo, setErrors, signatureNonStructuralForm, true, errorsAndWarnings, techSheet)

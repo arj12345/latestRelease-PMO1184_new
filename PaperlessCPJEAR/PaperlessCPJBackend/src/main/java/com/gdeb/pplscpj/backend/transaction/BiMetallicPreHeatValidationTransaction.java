@@ -2,52 +2,85 @@ package com.gdeb.pplscpj.backend.transaction;
 
 import javax.ejb.SessionContext;
 import javax.persistence.EntityManager;
+import javax.ws.rs.BadRequestException;
 
 import com.gdeb.chason.Chason;
+import com.gdeb.pplscpj.backend.json.BiMetallicRequestJson;
+import com.gdeb.pplscpj.backend.json.DisableOverrideRequestJson;
 import com.gdeb.pplscpj.backend.json.SimpleResponse;
+import com.google.gson.JsonElement;
 
 public class BiMetallicPreHeatValidationTransaction extends Transaction {
 
-    private String output;
-    private String techSheet;
-    private Double thickestDim;
-    private Double preHeat;
-    private String jiMaterial;
-    private String jointType;
+	private String output;
+    private byte[] body;
 
-    public BiMetallicPreHeatValidationTransaction(EntityManager em, SessionContext sc, String techSheet, String thickestDim, String preHeat, String jiMaterial, String jointType) {
+
+    public BiMetallicPreHeatValidationTransaction(EntityManager em, SessionContext sc, byte[] body) {
         super(em, sc);
-        this.techSheet = techSheet;
-        this.thickestDim = Double.valueOf(thickestDim);
-        this.preHeat = Double.valueOf(preHeat);
-        this.jiMaterial = jiMaterial;
-        this.jointType = jointType;
+    	this.body = body;
     }
 
     @Override
     public void execute() {
 
+        String techSheet;
+        Double thickestDim;
+        Double preHeat1;
+        Double preHeat2;
+        String jiMaterial;
+        String jointType;
+        Double wallThickness;
+        String preHeatNum;
+    	
+		JsonElement json = null;
+		try {
+			// Convert from byte[] to JSON object thru the used of GSON..
+			json = gson.fromJson(new String(body), JsonElement.class);
+			// Covert JSON object to JPA
+			BiMetallicRequestJson record = Chason.convert(em, BiMetallicRequestJson.class, json);
+			
+			techSheet = record.getTechSheet();
+			thickestDim = Double.valueOf(record.getThickestDim());
+	        preHeat1 = Double.valueOf(record.getPreHeat1());
+	        preHeat2 = Double.valueOf(record.getPreHeat2());
+	        jiMaterial = record.getJiMaterial();
+	        jointType = record.getJointType();
+	        wallThickness = Double.valueOf(record.getWallThickness());
+	        preHeatNum = record.getPreHeatNum();
+
+		} 
+		catch (Throwable e) {
+			output = Chason.toString(new SimpleResponse(false, GENERIC_FAILURE, null).generateJson());
+			throw new BadRequestException("Form submitted was improperly formatted.");
+		}
+    	
+    	//If we passed in preHeatNum "1" to the service, that means preHeat1 is the primary one we want to be running the majority of these checks on.
+    	//Most of the checks just take in a single preheat value. The service was originally designed to only take in one preheat at all. We had to make a change
+    	//to accommodate the Y09A02,Y09H01,Y09H05,Y10H01 and Y10F01,Y10F02 tech sheet checks where it needed to check both, which is why we now pass both in to the service.
+    	Double preHeat = preHeatNum.equals("1") ? preHeat1 : preHeat2;
+    	
     	String responseString = "Validation Passed";
     	
     	if(techSheet != null && !techSheet.isEmpty()) {
     		if(techSheet.equals("Y09A02") || techSheet.equals("Y09H01") || techSheet.equals("Y09H05") || techSheet.equals("Y10H01")) {
-    			responseString = validatePreHeatScenario1(techSheet, thickestDim, preHeat);
+    			responseString = validatePreHeatScenario1(techSheet, thickestDim, preHeat1, preHeat2);
     		}
     		else if(techSheet.equals("Y10F01") || techSheet.equals("Y10F02")) {
-    			responseString = validatePreHeatScenario2(techSheet, thickestDim, preHeat, jiMaterial, jointType);
+    			responseString = validatePreHeatScenario2(techSheet, thickestDim, preHeat1, preHeat2, jiMaterial, jointType);
     		}
     		else if(techSheet.equals("YD6E01") || techSheet.equals("YD6E02") || techSheet.equals("YD6H05")) {
-    			responseString = validatePreHeatScenario3(techSheet, thickestDim, preHeat, jiMaterial);
+    			responseString = validatePreHeatScenario3(techSheet, thickestDim, preHeat, jiMaterial, wallThickness);
     		}
     		else if(techSheet.equals("YE0E02") || techSheet.equals("YE0H03") || techSheet.equals("YE0H04")) {
-    			responseString = validatePreHeatScenario4(techSheet, thickestDim, preHeat, jiMaterial);
+    			responseString = validatePreHeatScenario4(techSheet, thickestDim, preHeat, jiMaterial, wallThickness);
     		}
     		else if(techSheet.equals("YE6E02") || techSheet.equals("YE6H04") || techSheet.equals("YE6H05") || techSheet.equals("YE6H06")) {
-    			responseString = validatePreHeatScenario5(techSheet, thickestDim, preHeat, jiMaterial);
+    			responseString = validatePreHeatScenario5(techSheet, thickestDim, preHeat, jiMaterial, wallThickness);
     		}
     		else if(techSheet.equals("YE7E01") || techSheet.equals("YE7E02") || techSheet.equals("YE7E03") || techSheet.equals("YE7H01") 
     				|| techSheet.equals("YE7H02") || techSheet.equals("YE7H03") || techSheet.equals("YE7H05") || techSheet.equals("YE7H06")) {
-    			responseString = validatePreHeatScenario6(techSheet, thickestDim, preHeat, jiMaterial);
+    			responseString = validatePreHeatScenario6(techSheet, thickestDim, preHeat, jiMaterial, wallThickness);
     		}
     		else {
     			responseString =  "Validation Failed - Tech Sheet " + techSheet + " is not a bi-metallic tech sheet.";
@@ -62,28 +95,28 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     //page covers a subset of technique sheets and the corresponding checks that need to be made.
     //document is located at X:\ENG.604.IPDE\IPDE_Program\IPDE_Business\Task_Folders\Paperless_CPJ_Folder\Weld Layer Pre-Heat Temp Process Maps.pdf
     
-    //The first page scenario for Y09A02,Y09H01,Y09H05
-    private String validatePreHeatScenario1(String techSheet, Double thickestDim, Double preHeat) {
+    //The first page scenario for Y09A02,Y09H01,Y09H05,Y10H01
+    private String validatePreHeatScenario1(String techSheet, Double thickestDim, Double preHeat1, Double preHeat2) {
     	String responseString = "Validation Passed";
     	
     	//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry less than “1.125"?
     	if(thickestDim < 1.125) {
     		//Is "Pre-heat part 1" or "Pre-heat part 2" field entry less than "125"?
-    		if(preHeat < 125) {
+    		if(preHeat1 < 125 || preHeat2 < 125) {
     			//Do not allow signature and display error message.
     			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " pre heat field entry cannot be less than 125";
     		}
     	}//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry equal to 1.125" up to and including 2.750"?
     	else if(thickestDim >= 1.125 && thickestDim <=2.750) {
     		//Is “Pre-heat part 1" or “Pre-heat part 2" field entry less than 150?
-    		if(preHeat < 150) {
+    		if(preHeat1 < 150 || preHeat2 < 150) {
     			//Do not allow signature and display error message.
     			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " pre heat field entry cannot be less than 150";
     		}
     	}//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry greater than 2.750"?
     	else if(thickestDim > 2.750) {
     		//Is “Pre-heat part 1" or “Pre-heat part 2" field entry less than 200?
-    		if(preHeat < 200) {
+    		if(preHeat1 < 200 || preHeat2 < 200) {
     			//Do not allow signature and display error message.
     			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " pre heat field entry cannot be less than 200";
     		}
@@ -92,8 +125,8 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     	return responseString;
     }
     
-    //The second page scenario for Y10H01, Y10F01, Y10F02
-    private String validatePreHeatScenario2(String techSheet, Double thickestDim, Double preHeat, String jiMaterial, String jointType) {
+    //The second page scenario for Y10F01, Y10F02
+    private String validatePreHeatScenario2(String techSheet, Double thickestDim, Double preHeat1, Double preHeat2, String jiMaterial, String jointType) {
     	String responseString = "Validation Passed";
     	
     	//Is “Thickest mem dim (part 1)” or “Thickest mem dim (part 2)” field entry “0.500" or less?
@@ -103,14 +136,14 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			//Is “Joint type” field equal to “WB”?
     			if(jointType.equalsIgnoreCase("WB")) {
     				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
-    	    		if(preHeat < 125) {
+    	    		if(preHeat1 < 125 || preHeat2 < 125) {
     	    			//Do not allow signature and display error message.
     	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a butt weld (WB) joint pre heat field entry cannot be less than 125";
     	    		}
     			}//Is “Joint type” field not equal to “WB”?
     			else {
     				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 60?
-    				if(preHeat < 60) {
+    				if(preHeat1 < 60 || preHeat2 < 60) {
     	    			//Do not allow signature and display error message.
     	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a non butt weld (WB) joint pre heat field entry cannot be less than 60";
     	    		}
@@ -125,7 +158,7 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     		//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
     		if(jiMaterial.equalsIgnoreCase("HY-100")) {
     			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
-	    		if(preHeat < 125) {
+	    		if(preHeat1 < 125 || preHeat2 < 125) {
 	    			//Do not allow signature and display error message.
 	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 125";
 	    		}
@@ -139,7 +172,7 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     		//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
     		if(jiMaterial.equalsIgnoreCase("HY-100")) {
     			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
-	    		if(preHeat < 150) {
+	    		if(preHeat1 < 150 || preHeat2 < 150) {
 	    			//Do not allow signature and display error message.
 	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 150";
 	    		}
@@ -148,18 +181,28 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			//Do not allow signature and display error message.
     			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
     		}
+    	}//Is “Thickest dim mem (part 1)” or “Thickest mem dim (part 2)” field entry greater than “2.750"?
+		else if (thickestDim > 2.750){
+			//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
+    		if(jiMaterial.equalsIgnoreCase("HY-100")) {
+    			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
+	    		if(preHeat1 < 200 || preHeat2 < 200) {
+	    			//Do not allow signature and display error message.
+	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 200";
+	    		}
+    		}
+    		else {
+    			//Do not allow signature and display error message.
+    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
+    		}
     	}
-		else {
-			//Do not allow signature and display error message.
-			responseString = "Validation Failed - for the technique sheet provided, the thickest dim mem value of " + thickestDim.toString() + " exceeds the maximum allowed of 2.750";
-		}
 
     	
     	return responseString;
     }
     
     //The third page scenario for YD6E01,YD6E02,YD6H05
-    private String validatePreHeatScenario3(String techSheet, Double thickestDim, Double preHeat, String jiMaterial) {
+    private String validatePreHeatScenario3(String techSheet, Double thickestDim, Double preHeat, String jiMaterial, Double wallThickness) {
     	String responseString = "Validation Passed";
     	
     	//Is “Pre-heat part 1” or “Pre-heat part 2” field entry less than “125”?
@@ -170,8 +213,8 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			responseString = "Validation Failed - for technique sheet provided, pre heat field entry cannot be less than 60";
 			}
 			else {
-				//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry equal to or less than “0.500”?
-				if(thickestDim<=.500){
+				//Is “Wall DMT” field or “Wall thickness dim” field in the FIT routing entry equal to or less than “0.500”?
+				if(wallThickness<=.500){
 					//Is “JI material type 1” or “JI material type 2” field equal to “HY-80” or “HY-100”? If not then check for NiCu
 					if(!jiMaterial.equalsIgnoreCase("HY-80") && !jiMaterial.equalsIgnoreCase("HY-100")) {
 						//Is “JI material type 1” or “JI material type 2” field equal to “NiCu”? If not then error and cannot sign
@@ -195,7 +238,7 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     }
     
     //The fourth page scenario for YE0E02,YE0H03,YE0H04
-    private String validatePreHeatScenario4(String techSheet, Double thickestDim, Double preHeat, String jiMaterial) {
+    private String validatePreHeatScenario4(String techSheet, Double thickestDim, Double preHeat, String jiMaterial, Double wallThickness) {
     	String responseString = "Validation Passed";
     	
     	//Is “Pre-heat part 1” or “Pre-heat part 2” field entry less than “125”?
@@ -206,8 +249,8 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			responseString = "Validation Failed - for technique sheet provided, pre heat field entry cannot be less than 60";
 			}
 			else {
-				//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry equal to or less than “0.500”?
-				if(thickestDim<=.500){
+				//Is “Wall DMT” field or “Wall thickness dim” field in the FIT routing entry equal to or less than “0.500”?
+				if(wallThickness<=.500){
 					//Is “JI material type 1” or “JI material type 2” field equal to “HY-80” or “HY-100”? If not then check for CuNi
 					if(!jiMaterial.equalsIgnoreCase("HY-80") && !jiMaterial.equalsIgnoreCase("HY-100")) {
 						//Is “JI material type 1” or “JI material type 2” field equal to “CuNi”? If not then error and cannot sign
@@ -231,7 +274,7 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     }
     
     //The fifth page scenario for YE6E02,YE6H04,YE6H05,YE6H06
-    private String validatePreHeatScenario5(String techSheet, Double thickestDim, Double preHeat, String jiMaterial) {
+    private String validatePreHeatScenario5(String techSheet, Double thickestDim, Double preHeat, String jiMaterial, Double wallThickness) {
     	String responseString = "Validation Passed";
     	
     	//Is “Pre-heat part 1” or “Pre-heat part 2” field entry less than “125”?
@@ -242,8 +285,8 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			responseString = "Validation Failed - for technique sheet provided, pre heat field entry cannot be less than 60";
 			}
 			else {
-				//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry equal to or less than “0.500”?
-				if(thickestDim<=.500){
+				//Is “Wall DMT” field or “Wall thickness dim” field in the FIT routing entry equal to or less than “0.500”?
+				if(wallThickness<=.500){
 					//Is “JI material type 1” or “JI material type 2” field equal to “HY-80” or “HY-100”? If not then for CRES
 					if(!jiMaterial.equalsIgnoreCase("HY-80") && !jiMaterial.equalsIgnoreCase("HY-100")) {
 						//Is “JI material type 1” or “JI material type 2” field equal to “CRES302”, “CRES304”, “CRES304L”, “CRES316”, “CRES316L”, “CRES347”, “CRES410”, “CRESCF3M”, or “CRESCF8M”?
@@ -269,7 +312,7 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     }
     
     //The sixth page scenario for YE7E01,YE7E02,YE7E03,YE7H01,YE7H02,YE7H03,YE7H05,YE7H06
-    private String validatePreHeatScenario6(String techSheet, Double thickestDim, Double preHeat, String jiMaterial) {
+    private String validatePreHeatScenario6(String techSheet, Double thickestDim, Double preHeat, String jiMaterial, Double wallThickness) {
     	String responseString = "Validation Passed";
     	
     	//Is “Pre-heat part 1” or “Pre-heat part 2” field entry less than “125”?
@@ -280,8 +323,8 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     			responseString = "Validation Failed - for technique sheet provided, pre heat field entry cannot be less than 60";
 			}
 			else {
-				//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry equal to or less than “0.500”?
-				if(thickestDim<=.500){
+				//Is “Wall DMT” field or “Wall thickness dim” field in the FIT routing entry equal to or less than “0.500”?
+				if(wallThickness<=.500){
 					//Is “JI material type 1” or “JI material type 2” field equal to “HY-80” or “HY-100”? If not then check for IN600 or IN625
 					if(!jiMaterial.equalsIgnoreCase("HY-80") && !jiMaterial.equalsIgnoreCase("HY-100")) {
 						//Is “JI material type 1” or “JI material type 2” field equal to “CuNi”? If not then error and cannot sign
