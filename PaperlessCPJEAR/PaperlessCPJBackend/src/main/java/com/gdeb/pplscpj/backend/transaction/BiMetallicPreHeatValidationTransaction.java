@@ -131,69 +131,41 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
     	
     	//Is “Thickest mem dim (part 1)” or “Thickest mem dim (part 2)” field entry “0.500" or less?
     	if(thickestDim <= .500) {
-    		//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
-    		if(jiMaterial.equalsIgnoreCase("HY-100")) {
-    			//Is “Joint type” field equal to “WB”?
-    			if(jointType.equalsIgnoreCase("WB")) {
-    				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
-    	    		if(preHeat1 < 125 || preHeat2 < 125) {
-    	    			//Do not allow signature and display error message.
-    	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a butt weld (WB) joint pre heat field entry cannot be less than 125";
-    	    		}
-    			}//Is “Joint type” field not equal to “WB”?
-    			else {
-    				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 60?
-    				if(preHeat1 < 60 || preHeat2 < 60) {
-    	    			//Do not allow signature and display error message.
-    	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a non butt weld (WB) joint pre heat field entry cannot be less than 60";
-    	    		}
-    			}
-    		}
-    		else {
-    			//Do not allow signature and display error message.
-    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
-    		}
-    	}//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry greater than “0.500” and up to and including “1.125"?
-    	else if(thickestDim > .500 && thickestDim <=1.125) {
-    		//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
-    		if(jiMaterial.equalsIgnoreCase("HY-100")) {
-    			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
+			//Is “Joint type” field equal to “WB”?
+			if(jointType.equalsIgnoreCase("WB")) {
+				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
 	    		if(preHeat1 < 125 || preHeat2 < 125) {
 	    			//Do not allow signature and display error message.
-	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 125";
+	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a butt weld (WB) joint pre heat field entry cannot be less than 125";
 	    		}
-    		}
-    		else {
+			}//Is “Joint type” field not equal to “WB”?
+			else {
+				//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 60?
+				if(preHeat1 < 60 || preHeat2 < 60) {
+	    			//Do not allow signature and display error message.
+	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " on a non butt weld (WB) joint pre heat field entry cannot be less than 60";
+	    		}
+			}
+    	}//Is “Thickest dim mem (part 1)” or “Thickest dim mem (part 2)” field entry greater than “0.500” and up to and including “1.125"?
+    	else if(thickestDim > .500 && thickestDim <=1.125) {
+			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 125?
+    		if(preHeat1 < 125 || preHeat2 < 125) {
     			//Do not allow signature and display error message.
-    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
+    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 125";
     		}
     	}//Is “Thickest dim mem (part 1)” or “Thickest mem dim (part 2)” field entry greater than “1.125” and up to and including “2.750"?
     	else if(thickestDim > 1.125 && thickestDim <=2.750) {
-    		//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
-    		if(jiMaterial.equalsIgnoreCase("HY-100")) {
-    			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
-	    		if(preHeat1 < 150 || preHeat2 < 150) {
-	    			//Do not allow signature and display error message.
-	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 150";
-	    		}
-    		}
-    		else {
+			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
+    		if(preHeat1 < 150 || preHeat2 < 150) {
     			//Do not allow signature and display error message.
-    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
+    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 150";
     		}
     	}//Is “Thickest dim mem (part 1)” or “Thickest mem dim (part 2)” field entry greater than “2.750"?
 		else if (thickestDim > 2.750){
-			//Is “JI material type 1” or “JI material type 2” field equal to “HY-100”?
-    		if(jiMaterial.equalsIgnoreCase("HY-100")) {
-    			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
-	    		if(preHeat1 < 200 || preHeat2 < 200) {
-	    			//Do not allow signature and display error message.
-	    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 200";
-	    		}
-    		}
-    		else {
+			//Is “Pre-heat part 1" or “Pre-heat part 2” field entry less than 150?
+    		if(preHeat1 < 200 || preHeat2 < 200) {
     			//Do not allow signature and display error message.
-    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " material type must be HY-100";
+    			responseString = "Validation Failed - for thickest dim mem value of " + thickestDim.toString() + " with material HY-100 pre heat field entry cannot be less than 200";
     		}
     	}
 
