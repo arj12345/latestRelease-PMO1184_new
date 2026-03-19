@@ -32,7 +32,7 @@ public class InitializeCPJ extends Transaction {
 
 		
 		
-		CpjPropertiesResponse cpjResponse = new CpjPropertiesResponse(CPJProperties.getEbdtwUrl(),CPJProperties.getPmiUrl(),CPJProperties.getKafkaUrl());
+		CpjPropertiesResponse cpjResponse = new CpjPropertiesResponse(CPJProperties.getEbdtwUrl(), CPJProperties.getEbdtwEjbUrl(), CPJProperties.getPmiUrl(),CPJProperties.getKafkaUrl());
 		
 		
 		//SimpleResponse response = new SimpleResponse(true, "CPJ Properties File Loaded Successfully.  **** BEGIN ****  " + allSystemCheckValues);

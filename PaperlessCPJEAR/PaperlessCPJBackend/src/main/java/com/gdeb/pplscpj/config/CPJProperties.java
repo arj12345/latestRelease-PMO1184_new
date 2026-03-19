@@ -14,6 +14,7 @@ public class CPJProperties {
 	private static String mobilePW;
 	private static String mobileEnv;
 	private static String ebdtwUrl;
+	private static String ebdtwEjbUrl;
 	private static String pmiUrl;
 	private static String kafkaUrl;
 
@@ -71,6 +72,14 @@ public class CPJProperties {
 		CPJProperties.kafkaUrl = kafkaUrl;
 	}
 
+	public static String getEbdtwEjbUrl() {
+		return ebdtwEjbUrl;
+	}
+
+	public static void setEbdtwEjbUrl(String ebdtwEjbUrl) {
+		CPJProperties.ebdtwEjbUrl = ebdtwEjbUrl;
+	}
+
 	public static boolean loadPropertiesFile() {
 
 //		SystemCheck.showSystemProps();
@@ -99,7 +108,8 @@ public class CPJProperties {
 				mobileUser = props.getProperty("mobileUser");
 				mobilePW = props.getProperty("mobilePW");
 				mobileEnv = props.getProperty("mobileEnv");
-				ebdtwUrl = props.getProperty("EBDTW_EJB_BASE");
+				ebdtwUrl = props.getProperty("EBDTW_BASE");
+				ebdtwEjbUrl = props.getProperty("EBDTW_EJB_BASE");
 				pmiUrl = props.getProperty("PMI_BASE");
 				kafkaUrl = props.getProperty("KAFKA_BASE");
 			}
