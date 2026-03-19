@@ -29,7 +29,9 @@ interface DateOQEProps {
   errors: ErrorType;
   setErrors: React.Dispatch<React.SetStateAction<ErrorType>>;
   previousOQEValue:string|undefined;
-  isValidating: boolean
+  isValidating: boolean;
+  oqesRequiringComment?: string[];
+  setOqesRequiringComment?: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
 export default function DateOQE({
@@ -49,7 +51,9 @@ export default function DateOQE({
   errors,
   setErrors,
   previousOQEValue,
-  isValidating
+  isValidating,
+  oqesRequiringComment,
+  setOqesRequiringComment,
 }: DateOQEProps) {
   const {isMobile} = useContext(ThemeProviderContext)
   const isRequired = disableComponent ? false : isOqeRequired(fieldObj);
@@ -60,11 +64,12 @@ export default function DateOQE({
   const oqeDefaultValue =  defaultValues.get(id);
 
   const isOQEConditional = getParentOQE(fieldObj.additionalRequirements) && isOqeRequired(fieldObj);
-  const additionalReqsObj = fieldObj.additionalRequirements ? JSON.parse(fieldObj.additionalRequirements) : null;
 
   const helperText = fieldObj?.additionalRequirements ? JSON.parse(fieldObj?.additionalRequirements)?.helperText : null
   const today = dayjs()
   const tenYearsAgo = today.subtract(10, 'year')
+  const currentValueIsNotToday = !!fieldObj.value && !dayjs(fieldObj.value, 'DD-MMM-YYYY').isSame(today, 'day')
+  const commentHelperMessage = currentValueIsNotToday ? 'Please note that a comment is required based on your entry above.' : null
 
   function handleDateChange(newValue: Dayjs | null) {
     setErrors((prev) => ({ ...prev, [fieldObj.oqe]: '' }));
@@ -72,6 +77,17 @@ export default function DateOQE({
     const formattedValue = newValue ? newValue.format("DD-MMM-YYYY").toUpperCase() : null
 
     onChange(fieldObj.oqe, formattedValue);
+
+    if (setOqesRequiringComment && oqesRequiringComment !== undefined) {
+      const isNotToday = newValue ? !newValue.isSame(today, 'day') : false;
+      if (isNotToday) {
+        if (!oqesRequiringComment.includes(id)) {
+          setOqesRequiringComment([...oqesRequiringComment, id]);
+        }
+      } else {
+        setOqesRequiringComment(oqesRequiringComment.filter((val) => val !== id));
+      }
+    }
   }
 
   React.useEffect(() => {
@@ -129,7 +145,7 @@ export default function DateOQE({
                     inputProps={{...params.inputProps, readOnly: true}}
                     autoComplete='off'
                     error={!!error}
-                    helperText={error ? error : isOQEConditional ? 'Conditionally required' : helperText ? helperText : ' '}
+                    helperText={error ? error : commentHelperMessage ? commentHelperMessage : isOQEConditional ? 'Conditionally required' : helperText ? helperText : ' '}
                     variant='filled'
                     required={isRequired}
                 />
@@ -154,7 +170,7 @@ export default function DateOQE({
                     inputProps={{...params.inputProps, readOnly: true}}
                     autoComplete='off'
                     error={!!error}
-                    helperText={error ? error : isOQEConditional ? 'Conditionally required' : helperText ? helperText : ' '}
+                    helperText={error ? error : commentHelperMessage ? commentHelperMessage : isOQEConditional ? 'Conditionally required' : helperText ? helperText : ' '}
                     variant='filled'
                     required={isRequired}
                 />
