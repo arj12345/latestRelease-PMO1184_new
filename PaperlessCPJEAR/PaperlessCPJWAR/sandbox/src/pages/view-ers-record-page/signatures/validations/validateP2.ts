@@ -26,6 +26,7 @@ import {getFillersName} from "../../../../utils/signatures";
 import {MapCollection} from "../../../../model/ers/Ers";
 import {selectPreferences, selectUpdateCpjTestConsumable} from "../../../../redux/selectors";
 import {useSelector} from "react-redux";
+import {preHeat2andInterpass2Required} from "./validateP1";
 
 export const validateP2Services = async (signValidationProps: SignDrawerValidationProps) => {
 
@@ -88,6 +89,9 @@ export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures:
     //PMO-1184 Drop 3 For weld int or final we now need to check to see that the FINAL_LAYER oqe question is consistently answered for every sign on a layer
     if(currentRouting === WELDINT_OR_FINAL && oqe.oqe === "FINAL_LAYER"){
         checkForFinalLayerConsistency(oqe, signatures, currentLayer, errorsAndWarnings, setErrors)
+    }
+    if (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL) {
+        preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings)
     }
 
 }
