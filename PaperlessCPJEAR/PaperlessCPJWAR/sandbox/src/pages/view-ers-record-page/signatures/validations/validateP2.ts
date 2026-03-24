@@ -74,13 +74,11 @@ export const validateP2Services = async (signValidationProps: SignDrawerValidati
 export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures: SignatureWithOQESAndFiller[], currentRouting: string, signatureType: string,
     oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean,
     requiredValidations: RequiredValidations[], signatureNonStructuralForm: RoutingTypeOqe[], errorsAndWarnings: ErrorsAndWarnings,
-    userInfo: User, currentLayer: string) => {
+    userInfo: User, currentLayer: string, consInsData: any[], isJointButtWeld: boolean) => {
 
-    if(oqe.oqe === "FILLERS_COLLECTION" || oqe.oqe === "FILLER_MATERIAL_TYPE"){
-        fillerMaterialChecks(ersDetails, oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
-    }
-    if(oqe.oqe === "FILLERS_COLLECTION" && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL)){
+    if(oqe.oqe === "FILLERS_COLLECTION" && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP)){
         fillerMaterialSizeFormatCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
+        validateFillerCollectionTypesAndSizes(signatureNonStructuralForm, ersDetails, setErrors, errorsAndWarnings, setWarnings, isSuper, currentRouting, consInsData, isJointButtWeld)
     }
     if(currentRouting === P2_FINAL_LAYER_VT){
         finalIdAccessibleCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
@@ -125,60 +123,155 @@ export const finalIdAccessibleCheck = (oqe: RoutingTypeOqe, errorsAndWarnings: E
     }
 }
 
-export const fillerMaterialChecks = (ersDetails: ErsDetails, oqe: RoutingTypeOqe, errorsAndWarnings: ErrorsAndWarnings, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean) => {
-    const weldProcs = ersDetails.weldProcs || []
-
-    if(oqe.oqe === "FILLERS_COLLECTION" && oqe?.value){
-        const value = oqe.value as MapCollection
-        Object.values(value).forEach((oqeFillerSet)=> {
-            const fillerMatType = oqeFillerSet.FillerMatType
-            const collectionCount = oqeFillerSet.Counter
-
-            const doAnyMatsMatch = weldProcs.some((proc) => proc?.wp_consum?.trim() === fillerMatType.trim())
-
-            if(!doAnyMatsMatch){
-                if(isSuper){
-                    errorsAndWarnings.warnings = true;
-                    setWarnings((prev) => ({ ...prev, [getFillersName(collectionCount.toString(), "Type")]: `Filler Material Type ${collectionCount} is invalid` }));
-                }
-                else{
-                    errorsAndWarnings.errors = true;
-                    setErrors((prev) => ({ ...prev, [getFillersName(collectionCount.toString(), "Type")]: `Filler Material Type ${collectionCount} is invalid` }));
-                }
-            }
-        })
-    }
-    else if(oqe.oqe === "FILLER_MATERIAL_TYPE"){
-        const fillerMatType = oqe?.value
-
-        if(fillerMatType){
-            const doAnyMatsMatch = weldProcs.some((proc) => proc?.wp_consum?.trim() === fillerMatType.trim())
-
-            if(!doAnyMatsMatch){
-                if(isSuper){
-                    errorsAndWarnings.warnings = true;
-                    setWarnings((prev) => ({ ...prev, ["FILLER_MATERIAL_TYPE"]: `Filler Material Type is invalid` }));
-                }
-                else{
-                    errorsAndWarnings.errors = true;
-                    setErrors((prev) => ({ ...prev, ["FILLER_MATERIAL_TYPE"]: `Filler Material Type is invalid` }));
-                }
-            }
-        }
-
-
-    }
-
-
-
-}
-
 interface OqeAndValue {
     oqeName: string,
     oqeValue: string
 }
 
-export function validateInsertTypesAndSizes(signatureNonStructuralForm: RoutingTypeOqe[], ersDetails: ErsDetails, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, currentRouting: string, consInsData: any[] ){
+const filterDataBasedOnRouteJointTypeTechSheet = (currentRouting: string, consInsData: any[], isJointButtWeld: boolean, techSheet: string, techSheetRev: string) =>{
+
+    let filteredConsInsData: any[] = []
+
+    // The consInsData we have at this level has data for every selected technique sheet on the xref. We need to loop through and find the entries for the tech sheet rev combo
+    // we selected in the sign drawer. Each time we find one add it to the filteredConsInsData variable above
+    for(const data of consInsData){
+
+        let tableData: any[] = data.eb7hel3tabledata
+        tableData = tableData.filter((c) => c.weldtechsheet?.trim() === techSheet && c.weldrev?.trim() === techSheetRev)
+        if(tableData?.length>0){
+            tableData.forEach((i) => filteredConsInsData.push(i))
+        }
+
+    }
+
+    if(isJointButtWeld){
+        //If XREF is Butt Weld (WB) then for TACK and ROOT routings check on values filtered from service by "pipeweldpass": "INSERT    "
+        if(currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER){
+            filteredConsInsData = filteredConsInsData.filter((c) => c.pipeweldpass?.trim() === "INSERT")
+        }
+        //If XREF is Butt Weld (WB) then for WELD I/F and BASE MATERIAL WELD BUILD-UP routings check on values filtered from service by "pipeweldpass": "REMAINDER  "
+        if(currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP){
+            filteredConsInsData = filteredConsInsData.filter((c) => c.pipeweldpass?.trim() === "REMAINDER")
+        }
+
+    }
+    //If XREF is Not Butt Weld (e.g. Socket Weld, WS) then use unique sets for the following values returned "weldconsumable": "308L-16   " "weldwiresize": "0.094", no filtering needed for this scenario
+
+    return filteredConsInsData
+}
+
+export function validateFillerCollectionTypesAndSizes(signatureNonStructuralForm: RoutingTypeOqe[], ersDetails: ErsDetails, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, currentRouting: string, consInsData: any[], isJointButtWeld: boolean){
+    let fillerMaterials: OqeAndValue[] = []
+    let fillerSizes: OqeAndValue[] = []
+
+    const fillersCollectionOqeValue = signatureNonStructuralForm.find((oqe) => oqe.oqe === "FILLERS_COLLECTION" && oqe.value)?.value as MapCollection
+
+    const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
+    //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index (0) and that will give us just the tech sheet
+    const techniqueSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
+    //Grabbing the second index (1) will get us the "Rev A" part, and then we do .at(-1) to get the last character in that string "A"
+    const techniqueSheetRev = techSheetAndRev ? techSheetAndRev.split("-").at(1).at(-1).trim() : ""
+
+    Object.values(fillersCollectionOqeValue).forEach((oqeFillerSet)=> {
+        const fillerMatType = oqeFillerSet.FillerMatType
+        const fillerMatSize = oqeFillerSet.FillerMatSize
+        const counter = oqeFillerSet.Counter
+
+        if(fillerMatType){
+            fillerMaterials.push({oqeName: getFillersName(counter.toString(), "Type"), oqeValue: fillerMatType})
+        }
+        if(fillerMatSize){
+            fillerSizes.push({oqeName: getFillersName(counter.toString(), "Size"), oqeValue: fillerMatSize})
+        }
+    })
+
+    if(fillerMaterials.length > 0 || fillerSizes.length > 0){
+
+        const validConsumableInserts = new Set()
+        const validInsertSizes = new Set()
+
+        const consInsDataFiltered = filterDataBasedOnRouteJointTypeTechSheet(currentRouting, consInsData, isJointButtWeld, techniqueSheet, techniqueSheetRev)
+
+        if(consInsDataFiltered?.length>0){
+            consInsDataFiltered.forEach((cons) => {
+                if(isJointButtWeld){
+                    if(cons.weldwiresize?.trim() && parseFloat(cons.weldwiresize?.trim()) !== 0){
+                        validInsertSizes.add(cons.weldwiresize?.trim())
+                    }
+                    if(cons.wiresize2?.trim() && parseFloat(cons.wiresize2?.trim()) !== 0){
+                        validInsertSizes.add(cons.wiresize2?.trim())
+                    }
+                    if(cons.wiresize3?.trim() && parseFloat(cons.wiresize3?.trim()) !== 0){
+                        validInsertSizes.add(cons.wiresize3?.trim())
+                    }
+                    // For Tack and ROOT check on values for insertsize, weldwiresize, wiresize2, wiresize3 for filler size
+                    // use inserttype for filler type validation
+                    if(currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER){
+                        if(cons.insertsize?.trim() && parseFloat(cons.insertsize?.trim()) !== 0){
+                            validInsertSizes.add(cons.insertsize?.trim())
+                        }
+
+                        if(cons.inserttype?.trim()){
+                            validConsumableInserts.add(cons.inserttype?.trim())
+                        }
+                    }
+                    // For WELD I/F and BASE MAT WELD BUILD UP check on values for weldwiresize, wiresize2, wiresize3 for valid filler sizes
+                    // use weldconsumable for filler type validation
+                    if(currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP){
+                        if(cons.weldconsumable?.trim()){
+                            validConsumableInserts.add(cons.weldconsumable?.trim())
+                        }
+                    }
+                }
+                else{
+                    if(cons.weldwiresize?.trim() && parseFloat(cons.weldwiresize?.trim()) !== 0){
+                        validInsertSizes.add(cons.weldwiresize?.trim())
+                    }
+                    if(cons.weldconsumable?.trim()){
+                        validConsumableInserts.add(cons.weldconsumable?.trim())
+                    }
+                }
+
+            })
+
+            for(let fillerMat of fillerMaterials){
+                if(!validConsumableInserts.has(fillerMat.oqeValue?.trim())){
+                    errorsAndWarnings.errors=true
+                    setErrors((prev) => ({ ...prev, [fillerMat.oqeName]: `Invalid entry. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
+
+                }
+            }
+
+            for(let fillerSize of fillerSizes){
+                if(!validInsertSizes.has(fillerSize.oqeValue?.trim())){
+                    errorsAndWarnings.errors=true
+                    setErrors((prev) => ({ ...prev, [fillerSize.oqeName]: `Invalid entry. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
+
+                }
+            }
+        }
+        else{
+            for(let fillerMat of fillerMaterials){
+                errorsAndWarnings.errors=true
+                setErrors((prev) => ({ ...prev, [fillerMat.oqeName]: `No Valid Insert Material Types found for the selected tech sheet and rev` }));
+
+            }
+
+            for(let fillerSize of fillerSizes){
+                errorsAndWarnings.errors=true
+                setErrors((prev) => ({ ...prev, [fillerSize.oqeName]: `No Valid Insert Material Sizes found for the selected tech sheet and rev` }));
+            }
+        }
+
+
+
+
+    }
+
+
+}
+
+export function validateInsertTypesAndSizes(signatureNonStructuralForm: RoutingTypeOqe[], ersDetails: ErsDetails, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, currentRouting: string, consInsData: any[]){
 
     let insertMaterials: OqeAndValue[] = []
     let insertSizes: OqeAndValue[] = []

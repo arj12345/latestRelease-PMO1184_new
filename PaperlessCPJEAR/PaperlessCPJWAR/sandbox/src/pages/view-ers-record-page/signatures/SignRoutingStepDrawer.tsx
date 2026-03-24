@@ -1693,7 +1693,7 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
       }
 
       if (cpjP2(processType)) {
-        validateP2(ersDetails, ersInfo, signatures, currentRouting, signatureType, oqe, setErrors, setWarnings, isSuper, requiredValidations.data, signatureNonStructuralForm, errorsAndWarnings, userInfo, currentLayerData)
+        validateP2(ersDetails, ersInfo, signatures, currentRouting, signatureType, oqe, setErrors, setWarnings, isSuper, requiredValidations.data, signatureNonStructuralForm, errorsAndWarnings, userInfo, currentLayerData, consInsData, isJointButtWeld)
       } else if (cpjP1NN(processType)) {
         validateP1(ersDetails, ersInfo, currentRouting, signatureType, oqe, setErrors, setWarnings, isSuper, overrides, userInfo, errorsAndWarnings, signatureNonStructuralForm, currentLayerData, signatures)
       } else if (poly(processType)) {
