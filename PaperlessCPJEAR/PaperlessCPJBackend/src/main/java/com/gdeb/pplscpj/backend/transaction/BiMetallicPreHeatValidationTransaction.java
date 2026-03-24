@@ -41,12 +41,12 @@ public class BiMetallicPreHeatValidationTransaction extends Transaction {
 			BiMetallicRequestJson record = Chason.convert(em, BiMetallicRequestJson.class, json);
 			
 			techSheet = record.getTechSheet();
-			thickestDim = Double.valueOf(record.getThickestDim());
-	        preHeat1 = Double.valueOf(record.getPreHeat1());
-	        preHeat2 = Double.valueOf(record.getPreHeat2());
+			thickestDim = (record.getThickestDim() != null && !record.getThickestDim().isEmpty()) ? Double.valueOf(record.getThickestDim()) : 0;
+	        preHeat1 = (record.getPreHeat1() != null && !record.getPreHeat1().isEmpty()) ? Double.valueOf(record.getPreHeat1()) : 0;
+	        preHeat2 = (record.getPreHeat2() != null && !record.getPreHeat2().isEmpty()) ? Double.valueOf(record.getPreHeat2()) : 0;
 	        jiMaterial = record.getJiMaterial();
 	        jointType = record.getJointType();
-	        wallThickness = Double.valueOf(record.getWallThickness());
+	        wallThickness = (record.getWallThickness() != null && !record.getWallThickness().isEmpty()) ? Double.valueOf(record.getWallThickness()) : 0;
 	        preHeatNum = record.getPreHeatNum();
 
 		} 

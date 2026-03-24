@@ -73,13 +73,13 @@ export const validateBiMetallicPreHeat = async (dispatch: DispatchType, ersInfo:
         const thickestDim1 = signatureNonStructuralForm.find(oqe => oqe.oqe === "THICKESS_MEM_1")?.value
         const thickestDim2 = signatureNonStructuralForm.find(oqe => oqe.oqe === "THICKESS_MEM_2")?.value
 
-        if (thickestDim1 && thickestDim2) {
+        if ((thickestDim1 && thickestDim2) && (techSheet.startsWith("Y09A02") || techSheet.startsWith("Y09H01") || techSheet.startsWith("Y09H05") || techSheet.startsWith("Y10H01") || techSheet.startsWith("Y10F01") || techSheet.startsWith("Y10F02"))) {
             setErrors((prev) => ({
                 ...prev,
                 ["THICKESS_MEM_1"]: "Only 1 of the 'Thickest dim mem' oqes can be filled out."
             }));
             errorsAndWarnings.errors = true
-        } else if (!thickestDim1 && !thickestDim2) {
+        } else if ((!thickestDim1 && !thickestDim2) && (techSheet.startsWith("Y09A02") || techSheet.startsWith("Y09H01") || techSheet.startsWith("Y09H05") || techSheet.startsWith("Y10H01") || techSheet.startsWith("Y10F01") || techSheet.startsWith("Y10F02"))) {
             setErrors((prev) => ({
                 ...prev,
                 ["THICKESS_MEM_1"]: "You must fill out at least one of the 'Thickest dim mem' oqes."
@@ -152,13 +152,13 @@ export const biMetallicServiceCall = async (dispatch: DispatchType, setErrors: R
         if (preHeatNumber === "1") {
             setErrors((prev) => ({
                 ...prev,
-                ["PRE_HEAT_1"]: "The pre-heat temperature entered for part 1 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
+                ["PRE_HEAT_1"]: "The pre-heat temperature entered for part 1 or part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
             }));
             errorsAndWarnings.errors = true
         } else {
             setErrors((prev) => ({
                 ...prev,
-                ["PRE_HEAT_2"]: "The pre-heat temperature entered for part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
+                ["PRE_HEAT_2"]: "The pre-heat temperature entered for part 1 or part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
             }));
             errorsAndWarnings.errors = true
         }
