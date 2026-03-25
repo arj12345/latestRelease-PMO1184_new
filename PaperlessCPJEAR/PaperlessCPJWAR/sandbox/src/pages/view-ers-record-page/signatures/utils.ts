@@ -660,12 +660,12 @@ export const checkForCorrectiveSignAdditionalReqs = ({ additionalRequirements }:
   return disableOQE;
 };
 
-//PMO-1184 Drop 3 For "Thickest mem is part 1" and "Thickest mem is part 2" oqes we only want to enable them if the TECH_SHEET_USED oqe has Y09A02, Y09H01, Y09H05, or Y10H01
+//PMO-1184 Drop 3 For "Thickest mem is part 1" and "Thickest mem is part 2" oqes we only want to enable them if the TECH_SHEET_USED oqe has Y09A02, Y09H01, Y09H05, Y10H01, Y10F01, or Y10F02
 export const checkForSpecificWeldProcs = (field: RoutingTypeOqe, signatureNonStructuralForm: RoutingTypeOqe[]) => {
 
   const weldProcOqe = signatureNonStructuralForm?.find((o) => o.oqe === "TECH_SHEET_USED")
 
-  if(weldProcOqe && weldProcOqe.value && (weldProcOqe.value.startsWith("Y09A02") || weldProcOqe.value.startsWith("Y09H01") || weldProcOqe.value.startsWith("Y09H05") || weldProcOqe.value.startsWith("Y10H01"))){
+  if(weldProcOqe && weldProcOqe.value && (weldProcOqe.value.startsWith("Y09A02") || weldProcOqe.value.startsWith("Y09H01") || weldProcOqe.value.startsWith("Y09H05") || weldProcOqe.value.startsWith("Y10H01") || weldProcOqe.value.startsWith("Y10F01") || weldProcOqe.value.startsWith("Y10F02"))){
     return false
   }
 

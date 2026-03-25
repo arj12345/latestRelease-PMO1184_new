@@ -164,6 +164,6 @@ public interface PPLSCPJLocal {
 	Response getVPartDetailByCatalogNumber(String catalogNumber);
 	
 	// PMO-1184 - CPJ Drop 3
-	Response biMetallicPreHeatValidation(String techSheet, String thickestDim, String preHeat, String jiMaterial, String jointType);
+	Response biMetallicPreHeatValidation(byte[] body);
 
 }

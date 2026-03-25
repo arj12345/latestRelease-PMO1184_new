@@ -482,6 +482,17 @@ export interface BiMetallicState extends Omit<ReduxCache, 'data'> {
     data: SimpleResponse<boolean> | null
 }
 
+export interface BiMetallicRequestParams {
+    techSheet: string,
+    thickestDim: string,
+    preHeat1: string,
+    preHeat2: string,
+    jiMaterial: string,
+    jointType: string,
+    wallThickness: string,
+    preHeatNum: string
+}
+
 // export interface GetXREFsSignDataState extends Omit<ReduxCache, 'data'> {
 //     data: SignatureWithOQESAndFillerState[] | null
 // }

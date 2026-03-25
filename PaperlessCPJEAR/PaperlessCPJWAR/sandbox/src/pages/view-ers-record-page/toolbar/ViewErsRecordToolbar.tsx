@@ -33,8 +33,16 @@ import {
     FINAL_CPJ_ROUTING,
     INITIAL_CPJ_ROUTING,
     JFP1,
-    JFP2, P1_CONSUMABLE_INSERT,
-    P1_FILE_RT_FILM_PACKS, P2_FIT, P2_RECORDS_REVIEW, P2_REFIT, P2_TACK, PROCESS_TYPES
+    JFP2,
+    P1_CONSUMABLE_INSERT,
+    P1_FILE_RT_FILM_PACKS, P2_BASE_MAT_WELD_BUILD_UP,
+    P2_FIT,
+    P2_RECORDS_REVIEW,
+    P2_REFIT,
+    P2_TACK,
+    P2_WELD_ROOT_LAYER,
+    PROCESS_TYPES,
+    WELDINT_OR_FINAL
 } from "../../../constants/Strings";
 import {MapRoutes, ROUTES} from "../../../constants/Urls";
 import {PrintPDFReport} from "../../../pdfReports/PrintPDFReport";
@@ -463,7 +471,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
 
     function handleSignRecordClick() {
 
-        if((processType === PROCESS_TYPES.P1 && currentRouting === P1_CONSUMABLE_INSERT) || (processType === PROCESS_TYPES.P2 && (currentRouting === P2_FIT || currentRouting === P2_TACK))){
+        if((processType === PROCESS_TYPES.P1 && currentRouting === P1_CONSUMABLE_INSERT) || (processType === PROCESS_TYPES.P2 && (currentRouting === P2_FIT || currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP))){
             retrieveConsumableInsertValuesForWeldProc()
         }
 
@@ -775,7 +783,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
                 </Menu>
             </Grid>
             <Grid item xs={isMobile ? 12 : undefined} style={{ paddingLeft: isMobile ? '' : '.5rem', paddingTop: isMobile ? '1.5rem' : '' }}>
-                <Button style={{ width: '100%' }} onClick={handleSignRecordClick} disabled={isSignButtonDisabled()} startIcon={<DriveFileRenameOutlineOutlined />} variant={'contained'}>
+                <Button style={{ width: '100%' }} onClick={handleSignRecordClick} disabled={!isSuperUser && isSignButtonDisabled()} startIcon={<DriveFileRenameOutlineOutlined />} variant={'contained'}>
                     Sign Record
                 </Button>
             </Grid>

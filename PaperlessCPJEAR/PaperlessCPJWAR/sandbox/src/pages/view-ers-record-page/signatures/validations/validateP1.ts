@@ -22,7 +22,7 @@ import {micValidationRequired, validateMicsP1, validateMicsP2} from "./MicChecks
 import {checkForWeldEngOverride} from "../../../../utils/overrides";
 import {Override} from "../../../../model/internal/Miscellaneous";
 import {UserInfo} from "os";
-import {checkForFinalLayerConsistency, fillerMaterialChecks} from "./validateP2";
+import {checkForFinalLayerConsistency} from "./validateP2";
 
 export const validateP1Services = async (signValidationProps: SignDrawerValidationProps) => {
 
@@ -81,10 +81,6 @@ export const validateP1 = (ersDetails: ErsDetails, ersInfo: ErsInfo, currentRout
     if(currentRouting === P1_RT_KICK_CORRECTED){
         weldEngineeringErrors(currentRouting, oqe, overrides, userInfo, setErrors, errorsAndWarnings)
         validateBlendRequired(oqe, setErrors, setWarnings, isSuper, errorsAndWarnings, signatureNonStructuralForm)
-    }
-
-    if(oqe.oqe === "FILLERS_COLLECTION" || oqe.oqe === "FILLER_MATERIAL_TYPE"){
-        fillerMaterialChecks(ersDetails, oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
     }
 
     //PMO-1184 Drop 3 For weld int or final we now need to check to see that the FINAL_LAYER oqe question is consistently answered for every sign on a layer

@@ -283,7 +283,7 @@ export default function miscellaneousReducer(state: IDefaultState = defaultState
     const xrefSeqLayerKey = `${action?.xref}_${action?.seq}_${action?.currentLayer}`;
     const processTypeRouting = `${action?.processType}_${action?.routing}`;
     const processTypeHull = `${action?.processType}_${action?.hull}`;
-    const biMetallicPreHeatKey = `${action?.techSheet}_${action?.thickestDim}_${action?.preHeat}_${action?.jiMaterial}_${action?.jointType}`;
+    const biMetallicPreHeatKey = `${action?.techSheet}_${action?.thickestDim}_${action?.preHeat1}_${action?.preHeat2}_${action?.jiMaterial}_${action?.jointType}_${action?.wallThickness}_${action?.preHeatNum}`;
 
     switch(action.type) {
         case GET_ATTACHMENTS_ACTION_TYPES[NET_STATUS.REQUEST_TYPE]:

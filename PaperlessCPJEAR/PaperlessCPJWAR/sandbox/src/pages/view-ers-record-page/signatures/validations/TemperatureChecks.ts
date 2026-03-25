@@ -1,8 +1,9 @@
-import { ErsInfo, RoutingTypeOqe, User } from "../../../../model"
+import {ErsInfo, RoutingTypeOqe, SignatureWithOQESAndFiller, User} from "../../../../model"
 import {biMetallicValidation, getCpjTemperatures} from "../../../../redux/actions"
 import { DispatchType } from "../../../../redux/store"
 import {ErrorsAndWarnings, ErrorType, WarningType} from "../SignRoutingStepDrawer"
-import {WARNING_KEYS} from "../../../../constants/Strings";
+import {P1_FIT, WARNING_KEYS} from "../../../../constants/Strings";
+import {isGoodSign} from "../utils";
 
 
 //Reference CGOLDM-2001 for mor detailed requirements
@@ -65,20 +66,20 @@ export const validatePreHeatInterpass = async (dispatch: DispatchType, ersInfo: 
 }
 
 //PMO-1184 Drop 3 New check for when a bi-metallic tech sheet is selected. We then verify using our new web service we created rather than calling the dxc temperature service
-export const validateBiMetallicPreHeat = async (dispatch: DispatchType, ersInfo: ErsInfo, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, signatureNonStructuralForm: RoutingTypeOqe[], allProcedures: boolean, errorsAndWarnings: ErrorsAndWarnings, techSheet: string) => {
+export const validateBiMetallicPreHeat = async (dispatch: DispatchType, ersInfo: ErsInfo, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, signatureNonStructuralForm: RoutingTypeOqe[], allProcedures: boolean, errorsAndWarnings: ErrorsAndWarnings, techSheet: string, signatures: SignatureWithOQESAndFiller[]) => {
 
     try {
 
         const thickestDim1 = signatureNonStructuralForm.find(oqe => oqe.oqe === "THICKESS_MEM_1")?.value
         const thickestDim2 = signatureNonStructuralForm.find(oqe => oqe.oqe === "THICKESS_MEM_2")?.value
 
-        if (thickestDim1 && thickestDim2) {
+        if ((thickestDim1 && thickestDim2) && (techSheet.startsWith("Y09A02") || techSheet.startsWith("Y09H01") || techSheet.startsWith("Y09H05") || techSheet.startsWith("Y10H01") || techSheet.startsWith("Y10F01") || techSheet.startsWith("Y10F02"))) {
             setErrors((prev) => ({
                 ...prev,
                 ["THICKESS_MEM_1"]: "Only 1 of the 'Thickest dim mem' oqes can be filled out."
             }));
             errorsAndWarnings.errors = true
-        } else if (!thickestDim1 && !thickestDim2) {
+        } else if ((!thickestDim1 && !thickestDim2) && (techSheet.startsWith("Y09A02") || techSheet.startsWith("Y09H01") || techSheet.startsWith("Y09H05") || techSheet.startsWith("Y10H01") || techSheet.startsWith("Y10F01") || techSheet.startsWith("Y10F02"))) {
             setErrors((prev) => ({
                 ...prev,
                 ["THICKESS_MEM_1"]: "You must fill out at least one of the 'Thickest dim mem' oqes."
@@ -98,12 +99,26 @@ export const validateBiMetallicPreHeat = async (dispatch: DispatchType, ersInfo:
 
             const jointType = ersInfo?.jointType
 
+            // Get thickness2/Wall DMT field
+            let wallThickness = ersInfo?.thickness2
+
+            // If wall thickness is empty or value is 0, or if for some reason its not a number (shouldnt happen) we need to get the wall thickness from the FIT route step oqe
+            if(!wallThickness || !wallThickness.trim() || parseFloat(wallThickness) === 0 || isNaN(parseFloat(wallThickness))){
+                const fitSignature = signatures.filter((s) => s.signature.routingType === P1_FIT && isGoodSign(s.signature));
+
+                const wallThicknessOqe = fitSignature[0] && fitSignature[0].oqesCollection.find((f) => f.name === 'ACTUAL_WALL_THICK')?.value;
+
+                if(wallThicknessOqe){
+                    wallThickness = wallThicknessOqe
+                }
+            }
+
             // call the service to validate against pre-heat 1
-            await biMetallicServiceCall(dispatch, setErrors, errorsAndWarnings, techSheet, thickestDim, preHeat1, jiMaterial1, jointType, 1)
+            await biMetallicServiceCall(dispatch, setErrors, errorsAndWarnings, techSheet, thickestDim, preHeat1, preHeat2, jiMaterial1, jointType, wallThickness, "1")
 
             // if we have pre-heat 2 call the service again to validate against that value
             if(preHeat2){
-                await biMetallicServiceCall(dispatch, setErrors, errorsAndWarnings, techSheet, thickestDim, preHeat2, jiMaterial2, jointType, 2)
+                await biMetallicServiceCall(dispatch, setErrors, errorsAndWarnings, techSheet, thickestDim, preHeat1, preHeat2, jiMaterial2, jointType, wallThickness, "2")
             }
 
 
@@ -115,33 +130,35 @@ export const validateBiMetallicPreHeat = async (dispatch: DispatchType, ersInfo:
     }
 }
 
-export const biMetallicServiceCall = async (dispatch: DispatchType, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, techSheet: string, thickestDim: string, preHeat: string, jiMaterial: string, jointType: string, preHeatNumber: number) => {
-    //This should never happen, but on the off chance joint type or jiMaterial are empty we will make them a space so the service will not crash
-    if(!jointType){
-        jointType = " "
-    }
-    if(!jiMaterial){
-        jiMaterial = " "
-    }
+export const biMetallicServiceCall = async (dispatch: DispatchType, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, techSheet: string, thickestDim: string, preHeat1: string, preHeat2: string, jiMaterial: string, jointType: string, wallThickness: string, preHeatNumber: string) => {
 
     const response = await dispatch(biMetallicValidation({
         cancelTokenSource: null,
         forceRefresh: true
-    }, techSheet, thickestDim, preHeat, jiMaterial, jointType))
+    },{
+        techSheet: techSheet,
+        thickestDim: thickestDim,
+        preHeat1: preHeat1,
+        preHeat2: preHeat2,
+        jiMaterial: jiMaterial,
+        jointType: jointType,
+        wallThickness: wallThickness,
+        preHeatNum: preHeatNumber
+    }))
 
     const isValid = response
 
     if (isValid.startsWith("Validation Failed")) {
-        if (preHeatNumber === 1) {
+        if (preHeatNumber === "1") {
             setErrors((prev) => ({
                 ...prev,
-                ["PRE_HEAT_1"]: "The pre-heat temperature entered for part 1 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
+                ["PRE_HEAT_1"]: "The pre-heat temperature entered for part 1 or part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
             }));
             errorsAndWarnings.errors = true
         } else {
             setErrors((prev) => ({
                 ...prev,
-                ["PRE_HEAT_2"]: "The pre-heat temperature entered for part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
+                ["PRE_HEAT_2"]: "The pre-heat temperature entered for part 1 or part 2 is less than allowable per the selected weld technique sheet. Please verify the pre-heat temperature and alert Supervision of the issue prior to proceeding."
             }));
             errorsAndWarnings.errors = true
         }

@@ -692,11 +692,11 @@ public class PPLSCPJProvider implements PPLSCPJLocal {
 	}
 	
 	@Override
-	public Response biMetallicPreHeatValidation(String techSheet, String thickestDim, String preHeat, String jiMaterial, String jointType) {
+	public Response biMetallicPreHeatValidation(byte[] body) {
 		logger.info(sc.getCallerPrincipal().getName() + " called biMetallicPreHeatValidation");
 		
 		BiMetallicPreHeatValidationTransaction transaction =
-				new BiMetallicPreHeatValidationTransaction(em, sc, techSheet, thickestDim, preHeat, jiMaterial, jointType);
+				new BiMetallicPreHeatValidationTransaction(em, sc, body);
 
 		return executeTransaction(transaction);
 	}

@@ -40,7 +40,7 @@ import {
     GetKafkaCodeRequest,
     InitializeJointRequestParams,
     KafkaMessageRequest,
-    UpdateAdminAuditorialParams
+    UpdateAdminAuditorialParams, BiMetallicRequestParams
 } from "../../../model/internal/Miscellaneous";
 import {createActionTypes, genericRequest, Options, selectCachedDataOnceResolved, shouldReload} from "../../common";
 import {
@@ -617,17 +617,16 @@ export const getXREFsSignData = (userOptions: Options, processType: string, hull
 };
 
 export const BI_METALLIC_VALIDATION_TYPES = createActionTypes('BI_METALLIC_VALIDATION_TYPES');
-export const biMetallicValidation = (userOptions: Options, techSheet: string, thickestDim: string, preHeat: string, jiMaterial: string, jointType: string) => {
+export const biMetallicValidation = (userOptions: Options, biMetallicParams: BiMetallicRequestParams) => {
     return async (dispatch: DispatchType, getState: () => RootState) => {
-
+        const {techSheet: techSheet, thickestDim: thickestDim, preHeat1: preHeat1, preHeat2: preHeat2, jiMaterial: jiMaterial, jointType: jointType, wallThickness: wallThickness, preHeatNum: preHeatNum} = biMetallicParams;
         const options = userOptions;
-        const cache = selectBiMetallicValidationRequest(getState(), techSheet, thickestDim, preHeat, jiMaterial, jointType);
+        const cache = selectBiMetallicValidationRequest(getState(), techSheet, thickestDim, preHeat1, preHeat2, jiMaterial, jointType, wallThickness, preHeatNum);
         const shouldExecute = shouldReload(cache, options);
         if (shouldExecute) {
-            return dispatch(genericRequest(BI_METALLIC_VALIDATION_TYPES, userOptions, { method: 'get', url: BI_METALLIC_VALIDATION(techSheet, thickestDim, preHeat, jiMaterial, jointType) }, { techSheet, thickestDim, preHeat, jiMaterial, jointType }));
+            return dispatch(genericRequest(BI_METALLIC_VALIDATION_TYPES, userOptions, { method: 'post', url: BI_METALLIC_VALIDATION, data: biMetallicParams }, { techSheet, thickestDim, preHeat1, preHeat2, jiMaterial, jointType, wallThickness, preHeatNum }));
         } else {
             return await selectCachedDataOnceResolved(cache);
         }
     };
 };
-
