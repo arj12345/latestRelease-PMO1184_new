@@ -14,7 +14,7 @@ export interface RoutingsSummary {
     activated: string
 }
 
-type DisplayType = 'ATTACHMENT' | 'BOOLEAN' | 'BOOLEAN_SINGLE_ENTRY' | 'COLLECTION' | 'DISPLAY' | 'DROPDOWN' | 'DROPDOWN_ENTRY' | 'NUMBER' | 'TEXTFIELD';
+type DisplayType = 'ATTACHMENT' | 'BOOLEAN' | 'BOOLEAN_SINGLE_ENTRY' | 'COLLECTION' | 'DATE' | 'DISPLAY' | 'DROPDOWN' | 'DROPDOWN_ENTRY' | 'NUMBER' | 'TEXTFIELD';
 type DisplayType2 = 'DATE' | 'DECIMAL' | 'INTEGER' | 'KICKONLY' | 'SIGN_PARTIAL_KICK' | null;
 export interface RoutingTypeOqe {
     processType: string,

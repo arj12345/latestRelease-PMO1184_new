@@ -1099,6 +1099,8 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
                   lastOQETriggered={lastOQETriggered}
                   id={uniqueOQEName}
                   isValidating={isValidating}
+                  oqesRequiringComment={oqesRequiringComment}
+                  setOqesRequiringComment={setOqesRequiringComment}
               />
             </div>
         );
