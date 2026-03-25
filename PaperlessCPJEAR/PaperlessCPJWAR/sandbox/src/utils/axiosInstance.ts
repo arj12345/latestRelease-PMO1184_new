@@ -48,8 +48,8 @@ THROTTLED_SUBDIRECTORIES.forEach(subdir => {
 const throttle = (config: InternalAxiosRequestConfig<any>) => {
     const cookieTimeoutSubDir = getCookieTimeoutSubDirectory(config&&config.url);
     const throttleSubDir = (THROTTLED_SUBDIRECTORIES?.length > 0) ? getThrottledSubDirectory(config&&config.url) : getThrottledSubDirectory2(config&&config.url)
-    console.log("config url: " + config.url);
-    console.log("Throttled Sub Dir: " + THROTTLED_SUBDIRECTORIES);
+    console.log("TSD: " + THROTTLED_SUBDIRECTORIES);
+    console.log("Config:");
     console.log(config);
     // Adapters are used by us to mock requests and to handle wrapped requests, we will excape valve them because they don't actually hit the network... for the time being
     // debugger
@@ -58,6 +58,7 @@ const throttle = (config: InternalAxiosRequestConfig<any>) => {
     console.log("after adapter: " + throttleSubDir);
     // Throttled requests
     if(throttleSubDir){
+        console.log("after TSD");
         if(cookieTimeoutSubDir){
             // If the block exists already, await it then proceed
             if(cookieBlock[cookieTimeoutSubDir]){

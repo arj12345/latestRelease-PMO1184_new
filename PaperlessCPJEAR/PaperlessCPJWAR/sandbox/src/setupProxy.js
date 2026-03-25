@@ -35,6 +35,10 @@ const EBDTW_PROD = 'https://ebdtw-prd.ebnet.gdeb.com';
 const EBDTW_STG = 'https://ebdtw-stg.ebnet.gdeb.com';
 const EBDTW_DEV = 'https://ebdtw-dev.ebnet.gdeb.com';
 
+const MERS_DEV = 'https://edrest-dev.gdeb.com';
+const MERS_EJB_DEV = 'https://edrestejb-dev.gdeb.com';
+
+
 const PMI_STG = 'https://pmi-searchlight-stg.ipde.gdeb.com:7111';
 const PMI_DEV = 'https://pmi-searchlight-dev.ipde.gdeb.com:7111';
 const PMI_PROD =  'https://pmi-searchlight.ipde.gdeb.com:7111';
