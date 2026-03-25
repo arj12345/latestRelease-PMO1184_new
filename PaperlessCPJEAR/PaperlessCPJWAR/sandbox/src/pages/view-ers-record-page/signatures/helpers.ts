@@ -461,7 +461,7 @@ export const hideOQEs = (oqe: RoutingTypeOqe, ersInfo: ErsInfo, cpjSignatures?: 
 
       const wallThickness = ersInfo.thickness2;
 
-      if ((!wallThickness || parseFloat(wallThickness) === 0 || wallThickness === '') && ersInfo.jointType === 'WB') {
+      if (!wallThickness || parseFloat(wallThickness) === 0 || wallThickness === '') {
         hideMe = false;
       } else {
         //console.log(`FIT - ACTUAL_WALL_THICK oqe has been hidden/disabled`);
