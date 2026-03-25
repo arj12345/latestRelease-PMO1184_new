@@ -188,13 +188,21 @@ export const fitErrors = (ersDetails: ErsDetails, signatureType: string, oqe: Ro
 
 };
 
+const HY_SPECIFIC_MATERIALS = ["HY-100", "HY-100C", "HY-100m", "HY-130", "HY-80", "HY-80C"];
+
 export const preHeat2andInterpass2Required = (ersInfo: ErsInfo, signatureType: string, oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings) => {
 
     if (signatureType === 'Sign' && (oqe.oqe === 'PRE_HEAT_2' || oqe.oqe === "INTERPASS_2")) {
         const materialType1 = ersInfo?.ufMatlType1;
         const materialType2 = ersInfo?.ufMatlType2;
 
-        if (materialType1.startsWith("HY") || materialType2.startsWith("HY")) {
+        const mat1IsSpecificHY = HY_SPECIFIC_MATERIALS.includes(materialType1);
+        const mat2IsSpecificHY = HY_SPECIFIC_MATERIALS.includes(materialType2);
+
+        const shouldRequire = (mat1IsSpecificHY && !materialType2?.startsWith("HY")) ||
+                              (mat2IsSpecificHY && !materialType1?.startsWith("HY"));
+
+        if (shouldRequire) {
             setErrors((prev) => ({ ...prev, "PRE_HEAT_2": "Pre-Heat 2 required when material is HY" }));
             setErrors((prev) => ({ ...prev, "INTERPASS_2": "Interpass 2 required when material is HY" }));
             errorsAndWarnings.errors = true;
