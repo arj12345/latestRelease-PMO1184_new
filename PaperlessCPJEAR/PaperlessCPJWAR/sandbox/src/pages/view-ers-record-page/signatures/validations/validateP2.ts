@@ -21,7 +21,7 @@ import {
 } from "./WeldProcedureChecks";
 import {micValidationRequired, validateMicsP2} from "./MicChecks";
 import {validateBiMetallicPreHeat, validatePreHeatInterpass} from "./TemperatureChecks";
-import {isGoodSign} from "../utils";
+import {getTechSheetFromOqe, getTechSheetRevisionFromOqe, isGoodSign} from "../utils";
 import {getFillersName} from "../../../../utils/signatures";
 import {MapCollection} from "../../../../model/ers/Ers";
 import {selectPreferences, selectUpdateCpjTestConsumable} from "../../../../redux/selectors";
@@ -59,9 +59,7 @@ export const validateP2Services = async (signValidationProps: SignDrawerValidati
     }
     //PMO-1184 Drop 3 This now applies to P2 as well as P1
     if (currentRouting === P2_WELD_ROOT_LAYER || currentRouting === P2_TACK || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP) {
-        const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
-        //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index and that will give us just the tech sheet
-        const techSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
+        const techSheet = getTechSheetFromOqe(signatureNonStructuralForm)
         if(BI_METALLIC_TECH_SHEETS.includes(techSheet) && currentRouting != P2_BASE_MAT_WELD_BUILD_UP){
             await validateBiMetallicPreHeat(dispatch, ersInfo, setErrors, signatureNonStructuralForm, true, errorsAndWarnings, techSheet, signatures)
         }
@@ -81,6 +79,13 @@ export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures:
         fillerMaterialSizeFormatCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
         validateFillerCollectionTypesAndSizes(signatureNonStructuralForm, ersDetails, setErrors, errorsAndWarnings, setWarnings, isSuper, currentRouting, consInsData, isJointButtWeld)
     }
+    //PMO-1184 Drop 3 For bimetallic cases, we will be calling a service for the preheat checks, we will call a front end check on the interpass here
+    if(oqe.oqe === "INTERPASS_1" || oqe.oqe === "INTERPASS_2") {
+        const techSheet = getTechSheetFromOqe(signatureNonStructuralForm)
+        if (BI_METALLIC_TECH_SHEETS.includes(techSheet) && currentRouting != P2_BASE_MAT_WELD_BUILD_UP) {
+            validateBiMetallicInterpass(oqe, errorsAndWarnings, setErrors, ersInfo, techSheet)
+        }
+    }
     if(currentRouting === P2_FINAL_LAYER_VT){
         finalIdAccessibleCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
     }
@@ -90,6 +95,33 @@ export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures:
     }
     if (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL) {
         preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings)
+    }
+
+}
+
+const validateBiMetallicInterpass = (oqe: RoutingTypeOqe, errorsAndWarnings: ErrorsAndWarnings, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, ersInfo: ErsInfo, techSheet: string) => {
+
+    //If we are validating INTERPASS 1 grab the jiMaterial 1 (formerly called ufMatl), else grab jiMaterial 2
+    const jiMaterial = oqe.oqe === "INTERPASS_1" ? ersInfo.ufMatlType1 : ersInfo.ufMatlType2
+
+    //For all cases besides the special cases defined below, the maximum interpass is 300
+    let interpassMax = 300
+
+    // For YD6E01, YD6E02, YD6H05, if jiMaterial is NiCu then interpass max is 200, else it is 300
+    if(techSheet && (techSheet.trim() === "YD6E01" || techSheet.trim() === "YD6E02" || techSheet.trim() === "YD6H05")){
+        if(jiMaterial && (jiMaterial.trim().toUpperCase() === "NICU")){
+            interpassMax = 200
+        }
+    } //For YE0E02, YE0H03, YE0H04 if jiMaterial is CuNi then interpass max is 150, else it is 300
+    else if(techSheet && (techSheet.trim() === "YE0E02" || techSheet.trim() === "YE0H03" || techSheet.trim() === "YE0H04")){
+        if(jiMaterial && (jiMaterial.trim().toUpperCase() === "CUNI")){
+            interpassMax = 150
+        }
+    }
+
+    if(oqe.value && (oqe.value > interpassMax)){
+        errorsAndWarnings.errors = true;
+        setErrors((prev) => ({ ...prev, [oqe.oqe]: `Value exceeds the maximum interpass temp of ${interpassMax}` }));
     }
 
 }
@@ -170,11 +202,8 @@ export function validateFillerCollectionTypesAndSizes(signatureNonStructuralForm
 
     const fillersCollectionOqeValue = signatureNonStructuralForm.find((oqe) => oqe.oqe === "FILLERS_COLLECTION" && oqe.value)?.value as MapCollection
 
-    const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
-    //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index (0) and that will give us just the tech sheet
-    const techniqueSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
-    //Grabbing the second index (1) will get us the "Rev A" part, and then we do .at(-1) to get the last character in that string "A"
-    const techniqueSheetRev = techSheetAndRev ? techSheetAndRev.split("-").at(1).at(-1).trim() : ""
+    const techniqueSheet = getTechSheetFromOqe(signatureNonStructuralForm)
+    const techniqueSheetRev = getTechSheetRevisionFromOqe(signatureNonStructuralForm)
 
     Object.values(fillersCollectionOqeValue).forEach((oqeFillerSet)=> {
         const fillerMatType = oqeFillerSet.FillerMatType
