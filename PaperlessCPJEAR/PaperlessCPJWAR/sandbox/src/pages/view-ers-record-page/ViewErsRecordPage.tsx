@@ -8,10 +8,11 @@ import {
     DEFAULT_ERROR_ALERT_MESSAGE, INITIAL_CPJ_ROUTING,
     Labels,
     NO_PROCEDURES_MESSAGE,
-    NO_PROCEDURES_TITLE, P2_FIT, PIP_TRADE_RTI_P1,
+    NO_PROCEDURES_TITLE, P2_FIT, P2_REFIT_BASE_MAT_5X_VT, P2_TACK, P2_WELD_ROOT_LAYER, PIP_TRADE_RTI_P1,
     PROCESS_TYPES, ROASSIGN,
     SEARCH_ERROR_ALERT_MESSAGE,
-    SEARCH_ERROR_ALERT_TITLE
+    SEARCH_ERROR_ALERT_TITLE,
+    WELDINT_OR_FINAL
 } from "../../constants/Strings";
 import {
     BottomNavigation,
@@ -66,7 +67,7 @@ import getProcessType, {allLEADTypes, getCurrentRouting, getRelatedXREFsUNSAT} f
 import {ReworkDrawer} from "./content/RoutingsContent/accordions/accordion/drawer/ReworkDrawer";
 import {EditorialDrawer} from "./content/RoutingsContent/accordions/accordion/drawer/EditorialDrawer";
 import {AppContext} from "../../utils/LayoutWrapper";
-import { allCPJ, isFlexHose, poly } from "../../utils/processTypeChecks";
+import { allCPJ, cpjP2, isFlexHose, poly } from "../../utils/processTypeChecks";
 import {getRelatedXREFAndSeqAtStatusLevel, handleF1} from "./signatures/helpers";
 import {buddyCheckSameBadge, getNumberOfStations, isGoodSign, isSuperUser} from "./signatures/utils";
 import {ValidateCpjPqsParameters} from "../../model/ers/Ers";
@@ -358,6 +359,15 @@ export default function ViewErsRecordPage() {
 
                 dispatchPQSCheck(payload)
 
+            }
+
+            if(cpjP2(processType) && (
+                currentRouting === P2_TACK ||
+                currentRouting === P2_WELD_ROOT_LAYER ||
+                currentRouting === WELDINT_OR_FINAL ||
+                currentRouting === P2_REFIT_BASE_MAT_5X_VT
+            )){
+                dispatch278PQSCheckP2()
             }
 
 
@@ -751,6 +761,52 @@ export default function ViewErsRecordPage() {
                     message: message
                 })
 
+            })
+    }
+
+    function dispatch278PQSCheckP2() {
+        const payload: ValidateCpjPqsParameters = {
+            badge: userInfo?.badge || "",
+            leadtrade: "000",
+            qualidlist: [
+                {
+                    qualid: "278F",
+                    attribute: "3"
+                }
+            ]
+        }
+
+        dispatch(validateCpjPqs({ forceRefresh: true, cancelTokenSource: null }, payload, false))
+            .then((response: any) => {
+                if (response?.isqualifiedoutput?.isqualifiedlist[0]?.isqualified == false) {
+                    handleAddAlert({
+                        severity: 'warning',
+                        key: "PQS 278F Not Qualified",
+                        title: "You're not authorized to sign!",
+                        message: `It appears that your MIL-STD-278F (PQS 278) qualification date is more than 3 years past the current date. You won't be able to sign this record.`
+                    })
+                }
+            })
+            .catch((e: any) => {
+                const errorResponse = e?.response?.data?.responseMsg || e?.message
+                let title = ""
+                let message = ""
+                let error = false
+                if (errorResponse === "null: BADGE ID NOT ON DATABASE.") {
+                    title = "You're not authorized to sign!"
+                    message = `It appears that Badge Number ${userInfo?.badge} doesn't exist in the Personnel Qualification System (PQS). You won't be able to sign for this record until this issue is resolved.`
+                } else {
+                    title = "This record can't be worked!"
+                    message = "There was a problem validating your MIL-STD-278F (PQS 278) credentials in the Personnel Qualification System (PQS). Please wait a few minutes and try refreshing this page. If this issue persists please contact Production Support at 860-433-LUNG (5864)."
+                    error = true
+                }
+
+                handleAddAlert({
+                    severity: error ? "error" : "warning",
+                    key: "PQS 278F Not Qualified",
+                    title: title,
+                    message: message
+                })
             })
     }
 
