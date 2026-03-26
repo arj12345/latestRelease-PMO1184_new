@@ -87,6 +87,7 @@ public class RootService {
 	public static final String GET_STATE_TRANSITION = "/getStateTransition/{processType}/{routingType}";
 	public static final String PREFERENCES = "/preferences";
 	public static final String USER_PROFILE = "/userProfile/{badge}";
+	public static final String USERNAME_PROFILE = "/profile/{userName}";
 	public static final String GET_XREFS_SIGN_DATA = "/getXREFSSignData/{processType}/{hull}";  //PMO-798 - FLEXHOSE
 
 	public static final String GET_ERROR_CODE = "/getErrorCode/{code}";  //PMO-1184
@@ -103,6 +104,20 @@ public class RootService {
 
 	@Context
 	private SecurityContext securityContext;
+
+	private String getUserName() {
+
+		String userName = securityContext.getUserPrincipal().getName();
+
+		if (userName == null) return "";
+
+		if (userName.length() < 8) {
+			userName = userName.substring(0, userName.length());
+		} else {
+			userName = userName.substring(0, 8);
+		}
+		return userName;
+	}
 
 	@PostConstruct
 	public void grabBean() {
@@ -610,6 +625,20 @@ public class RootService {
 	@Produces("application/json")
 	public Response getUserProfileByBadge(@PathParam("badge") String badge) {
 		return resource.getUserProfileByBadge(badge);
+	}
+
+//	@GET
+//	@Path(USERNAME_PROFILE)
+//	@Produces("application/json")
+//	public Response getUserProfileByUserName(@PathParam("userName") String userName) {
+//		return resource.getUserProfileByUserName(userName);
+//	}
+
+	@GET
+	@Path("/myProfile")
+	@Produces("application/json")
+	public Response getMyProfile() {
+		return resource.getUserProfileByUserName(getUserName());
 	}
 
 	@GET

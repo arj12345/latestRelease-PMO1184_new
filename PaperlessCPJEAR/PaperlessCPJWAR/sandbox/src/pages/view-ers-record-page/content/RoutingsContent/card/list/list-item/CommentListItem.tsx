@@ -18,10 +18,10 @@ export const CommentListItem: (props: CommentListItemProps) => JSX.Element = (({
 
     const avatar = (() => {
 
-        if (userInfo?.firstName) {
+        if (userInfo?.givenname) {
 
-            const firstLetter = userInfo.firstName.charAt(0)
-            const secondLetter = userInfo.lastName.charAt(0)
+            const firstLetter = userInfo.givenname.charAt(0)
+            const secondLetter = userInfo.surname.charAt(0)
 
             return firstLetter + secondLetter
 

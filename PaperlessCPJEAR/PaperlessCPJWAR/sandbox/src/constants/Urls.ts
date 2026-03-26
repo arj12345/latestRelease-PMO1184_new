@@ -16,7 +16,7 @@ export const EBDTW_EJB_BASE = isLocal?'http://localhost:3000': isLocalDev? `http
 export const PMI_BASE = isLocal?'http://localhost:3000/searchlight/api/v1/view':isLocalDev? `http://${subdomain}:3000/searchlight/api/v1/view`:isStage? 'https://pmi-searchlight-stg.ipde.gdeb.com:7111/searchlight/api/v1/view': isDev? 'https://pmi-searchlight-dev.ipde.gdeb.com:7111/searchlight/api/v1/view' :'https://pmi-searchlight.ipde.gdeb.com:7111/searchlight/api/v1/view';
  
 //EBDW
-export const GET_USER_INFO = `${EBDTW_EJB_BASE}/rest_ejb/was.1/user/personInfo`;
+export const GET_USER_INFO = `${MOBILE_ERS_BASE}/myProfile`;
 export const VALIDATE_WA_QUALS = `${EBDTW_EJB_BASE}/rest/cpj/validwa`;
 export const GET_ERS_DETAILS = (xref: string, seq?: string) => {
     let url = `${EBDTW_EJB_BASE}/rest/ersso/${xref}`;

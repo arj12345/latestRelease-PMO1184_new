@@ -14,19 +14,19 @@ export interface User {
 }
 
 export interface UserProfile {
-    shortId: string,
-    firstName: string,
-    lastName: string,
+    userid: string,
+    givenname: string,
+    surname: string,
     fullName: string,
     middleInitial: string,
     company: string,
-    department: string,
-    departmentName: string,
+    departmentnumber: string,
+    depttitle: string,
     email: string,
-    badgeNumber: string,
+    badge: string,
     qualifiedBadgeNumber: string,
-    jobTitle: string,
-    telephoneNumber: string
+    title: string,
+    telephonenumber: string
 }
 
 export interface UserState extends Omit<ReduxCache, 'data'> {
