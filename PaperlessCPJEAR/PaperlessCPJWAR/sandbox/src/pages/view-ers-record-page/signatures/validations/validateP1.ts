@@ -68,7 +68,7 @@ export const validateP1 = (ersDetails: ErsDetails, ersInfo: ErsInfo, currentRout
     }
 
     if (currentRouting === P1_TACK || currentRouting === P1_WELDROOT || currentRouting === WELDINT_OR_FINAL) {
-        preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings);
+        preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings, signatureNonStructuralForm);
 
         if(oqe.oqe === "WELD_PROCESS"){
             if(oqe?.value){
@@ -189,21 +189,26 @@ export const fitErrors = (ersDetails: ErsDetails, signatureType: string, oqe: Ro
 
 const HY_SPECIFIC_MATERIALS = ["HY-100", "HY-100C", "HY-100m", "HY-130", "HY-80", "HY-80C"];
 
-export const preHeat2andInterpass2Required = (ersInfo: ErsInfo, signatureType: string, oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings) => {
+//PMO-1184 Drop 3 Check to see if pre heat 2 and interpass 2 are required based on HY material types
+export const preHeat2andInterpass2Required = (ersInfo: ErsInfo, signatureType: string, oqe: RoutingTypeOqe, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, signatureNonStructuralForm: RoutingTypeOqe[]) => {
 
     if (signatureType === 'Sign' && (oqe.oqe === 'PRE_HEAT_2' || oqe.oqe === "INTERPASS_2")) {
         const materialType1 = ersInfo?.ufMatlType1;
         const materialType2 = ersInfo?.ufMatlType2;
 
+        //Get the oqe value from the sign drawer (either PRE_HEAT_2 or INTERPASS_2 depending on what oqe we are on)
+        const oqeValue = signatureNonStructuralForm.find(o => o.oqe === oqe.oqe)?.value
+
         const mat1IsSpecificHY = HY_SPECIFIC_MATERIALS.includes(materialType1);
         const mat2IsSpecificHY = HY_SPECIFIC_MATERIALS.includes(materialType2);
 
+        //If one material on the xref is HY specific and the other is not HY, then the oqe is required
         const shouldRequire = (mat1IsSpecificHY && !materialType2?.startsWith("HY")) ||
                               (mat2IsSpecificHY && !materialType1?.startsWith("HY"));
 
-        if (shouldRequire) {
-            setErrors((prev) => ({ ...prev, "PRE_HEAT_2": "Pre-Heat 2 required when material is HY" }));
-            setErrors((prev) => ({ ...prev, "INTERPASS_2": "Interpass 2 required when material is HY" }));
+        if (shouldRequire && !oqeValue) {
+            const errorString = oqe.oqe === 'PRE_HEAT_2' ? "Pre-Heat 2" : "Interpass 2"
+            setErrors((prev) => ({ ...prev, [oqe.oqe]: `${errorString} required when material is HY` }));
             errorsAndWarnings.errors = true;
             errorsAndWarnings.superUserStop = true
         }
