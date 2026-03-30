@@ -180,10 +180,10 @@ export function SignatureCard(props: SignatureCardProps) {
 
     const avatar = (() => {
 
-        if (userData?.firstName) {
+        if (userData?.givenname) {
 
-            const firstLetter = userData.firstName.charAt(0);
-            const secondLetter = userData.lastName.charAt(0);
+            const firstLetter = userData.givenname.charAt(0);
+            const secondLetter = userData.surname.charAt(0);
 
             return firstLetter + secondLetter
 

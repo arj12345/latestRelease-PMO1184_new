@@ -3,7 +3,7 @@ console.log(`Subdomain: ${subdomain}`);
 
 export const MOBILE_ERS_BASE = '/Mobile_ERS/rest';
 
-export const GET_USER_INFO = (host: string) => `${host}/rest_ejb/was.1/user/personInfo`;
+export const GET_USER_INFO = `${MOBILE_ERS_BASE}/myProfile`;
 export const VALIDATE_WA_QUALS = (host: string) => `${host}/rest/cpj/validwa`;
 export const GET_ERS_DETAILS = (host: string, xref: string, seq?: string) => {
     let url = `${host}/rest/ersso/${xref}`;

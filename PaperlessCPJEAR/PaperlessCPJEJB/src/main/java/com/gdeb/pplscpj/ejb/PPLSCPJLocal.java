@@ -137,7 +137,9 @@ public interface PPLSCPJLocal {
 
 	//LDAP
 	Response getUserProfileByBadge(String badge);
-	
+
+	Response getUserProfileByUserName(String userName);
+
 	// Preferences	
 	Response getUserPreferences();
 		

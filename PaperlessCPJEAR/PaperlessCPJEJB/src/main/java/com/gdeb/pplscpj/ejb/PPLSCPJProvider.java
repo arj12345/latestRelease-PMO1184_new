@@ -637,6 +637,12 @@ public class PPLSCPJProvider implements PPLSCPJLocal {
 		return executeTransaction(transaction);
 	}
 
+	@Override
+	public Response getUserProfileByUserName(String userName) {
+		GetUserProfileByUserTransaction transaction = new GetUserProfileByUserTransaction(em, sc, ad, userName);
+		return executeTransaction(transaction);
+	}
+
 	// PMO-798 - FLEXHOSE
 	@Override
 	public Response getXREFsSignData(String processType, String hull) {

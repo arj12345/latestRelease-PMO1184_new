@@ -336,7 +336,7 @@ export function AttachmentsContent({ersDetails, processType = "", selectedSequen
                 <div style={{display: 'flex', flexDirection: 'column', gap: '.5rem'}}>
                     {currentSeqAttachments.length ? currentSeqAttachments.map((att) => {
                         const userProfile: UserProfile | null | undefined = userProfiles.find((userProfile: UserProfile | null) => {
-                            return userProfile?.badgeNumber === att.badge;
+                            return userProfile?.badge === att.badge;
                         });
                         return (
                             <AttachmentListItem
@@ -359,7 +359,7 @@ export function AttachmentsContent({ersDetails, processType = "", selectedSequen
                 <div style={{display: 'flex', flexDirection: 'column', gap: '.5rem'}}>
                     {attachments.length ? attachments?.map((att: AttachmentMetaData) => {
                         const userProfile: UserProfile | null | undefined = userProfiles.find((userProfile: UserProfile | null) => {
-                            return userProfile?.badgeNumber === att.badge;
+                            return userProfile?.badge === att.badge;
                         });
                         return <AttachmentListItem
                             key={att.id.attachmentId}
@@ -690,8 +690,8 @@ function AttachmentListItem(props: AttachmentListItem) {
     const isAttachmentDisabled = attachmentMetaData.routingType === "K" ||
         attachmentMetaData.status === AttachmentStatuses.KICKED || attachmentMetaData.status === AttachmentStatuses.DEACTIVATED;
     const userProfileName = userProfile && (
-        userProfile.middleInitial !== "!!NOT_SET!!" ? `${userProfile.firstName} ${userProfile.middleInitial}. ${userProfile.lastName}` :
-            `${userProfile.firstName} ${userProfile.lastName}`
+        userProfile.middleInitial !== "!!NOT_SET!!" ? `${userProfile.givenname} ${userProfile.middleInitial}. ${userProfile.surname}` :
+            `${userProfile.givenname} ${userProfile.surname}`
     );
     const uploadUser = userProfile ? userProfileName : attachmentMetaData.username;
     const cpjSignaturesRequest = useSelector<RootState, CPJSignaturesState | undefined>(

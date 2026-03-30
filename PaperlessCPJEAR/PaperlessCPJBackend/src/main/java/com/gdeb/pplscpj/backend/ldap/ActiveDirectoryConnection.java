@@ -130,7 +130,7 @@ public class ActiveDirectoryConnection implements DirectoryConnection {
     }
 
     @Override
-    public Map<String, String> getUserAttributes(String badge) {
+    public Map<String, String> getUserAttributes(String searchFilter) {
 
         Map<String, String> returning = new HashMap<String, String>();
         try {
@@ -140,7 +140,7 @@ public class ActiveDirectoryConnection implements DirectoryConnection {
             SearchControls searchCtls = new SearchControls();
             searchCtls.setSearchScope(SearchControls.SUBTREE_SCOPE);
 
-            String searchFilter = "(&(employeeID=" + badge + ")(objectClass=user))";
+//            String searchFilter = "(&(employeeID=" + badge + ")(objectClass=user))";
 
             InitialDirContext ldapContext = getNewADConnection();
 
@@ -168,16 +168,16 @@ public class ActiveDirectoryConnection implements DirectoryConnection {
 
             Map<String, String> keyReplacements = new HashMap();
             keyReplacements.put("company", "company");
-            keyReplacements.put("telephoneNumber", "telephoneNumber");
-            keyReplacements.put("department", "departmentName");
-            keyReplacements.put("departmentNumber", "department");
+            keyReplacements.put("telephoneNumber", "telephonenumber");
+            keyReplacements.put("department", "depttitle");
+            keyReplacements.put("departmentNumber", "departmentnumber");
             keyReplacements.put("mail", "email");
-            keyReplacements.put("employeeID", "badgeNumber");
+            keyReplacements.put("employeeID", "badge");
             keyReplacements.put("employeeNumber", "qualifiedBadgeNumber");
-            keyReplacements.put("name", "shortID");
-            keyReplacements.put("givenName", "firstName");
-            keyReplacements.put("sn", "lastName");
-            keyReplacements.put("title", "jobTitle");
+            keyReplacements.put("name", "userid");
+            keyReplacements.put("givenName", "givenname");
+            keyReplacements.put("sn", "surname");
+            keyReplacements.put("title", "title");
             keyReplacements.put("displayName", "fullName");
             keyReplacements.put("initials", "middleInitial");
 

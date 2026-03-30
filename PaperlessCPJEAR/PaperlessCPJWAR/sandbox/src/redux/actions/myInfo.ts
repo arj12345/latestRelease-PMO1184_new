@@ -13,7 +13,7 @@ export const requestMyInfo = (userOptions: Options) => {
 
         const shouldExecute = shouldReload(cache, options);
         if (shouldExecute) {
-            return dispatch(genericRequest(MY_INFO_ACTION_TYPES, options, { method: 'get', url: GET_USER_INFO(ip?.initializePropertiesRequest?.data?.ebdtwEjbUrl) }));
+            return dispatch(genericRequest(MY_INFO_ACTION_TYPES, options, { method: 'get', url: GET_USER_INFO}));
         } else {
             return await selectCachedDataOnceResolved(cache);
         }

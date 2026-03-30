@@ -30,7 +30,9 @@ public class GetUserProfileByBadgeTransaction extends Transaction {
     @Override
     public void execute() {
         try {
-            userAttrs = ad.getUserAttributes(badge);
+            String searchFilter = "(&(employeeID=" + badge + ")(objectClass=user))";
+
+            userAttrs = ad.getUserAttributes(searchFilter);
         }  catch (Throwable e) {
             log.error(e, e);
             if (e.getMessage().contains("Error communicating with Active Directory")) {
