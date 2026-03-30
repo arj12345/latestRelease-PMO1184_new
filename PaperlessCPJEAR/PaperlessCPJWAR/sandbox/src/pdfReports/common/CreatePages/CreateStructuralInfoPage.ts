@@ -54,9 +54,9 @@ export default function createStructuralInfoPage(documentProperties: DocumentPro
                 "RT: " + sequenceInfo.rt
             ],
             [
-                "ORDER: " + sequenceInfo.order,
-                "THICKNESS1/PIPESIZE: " + sequenceInfo.thickness1,
-                "THICKNESS2/WALLDMT: " + sequenceInfo.thickness2,
+                "WORK ORDER: " + sequenceInfo.order,
+                "PIPE SIZE: " + sequenceInfo.thickness1,
+                "WALL DMT: " + sequenceInfo.thickness2,
                 "VT ROOT: " + sequenceInfo.vtroot,
                 "RT DEG:" + sequenceInfo.rtdeg
             ],
@@ -69,8 +69,8 @@ export default function createStructuralInfoPage(documentProperties: DocumentPro
             ],
             [
                 "QUANTITY: " + sequenceInfo.quantity,
-                "UF MATERIAL TYPE 1: " + sequenceInfo.ufMatlType1,
-                "UF MATERIAL TYPE 2: " + sequenceInfo.ufMatlType2,
+                "JI MATERIAL TYPE 1: " + sequenceInfo.ufMatlType1,
+                "JI MATERIAL TYPE 2: " + sequenceInfo.ufMatlType2,
                 "MT: " + sequenceInfo.mtNdt,
                 "JSI REMARKS 1: " + sequenceInfo.jsiRemarks1,
             ],
@@ -82,7 +82,7 @@ export default function createStructuralInfoPage(documentProperties: DocumentPro
                 "JSI REMARKS 2: " + sequenceInfo.jsiRemarks2
             ],
             [
-                "NQC/NON: " + sequenceInfo.nqcnon,
+                "NUC/NON-NUC: " + sequenceInfo.nqcnon,
                 "JOINT MIC LEVEL:" + sequenceInfo.jointMicLevel,
                 "ER 1/LIA 1/DET DWG: " + sequenceInfo.er1,
                 "MT FINAL: " + sequenceInfo.mtfinal,

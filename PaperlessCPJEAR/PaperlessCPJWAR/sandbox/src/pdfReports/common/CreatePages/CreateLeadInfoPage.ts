@@ -48,7 +48,7 @@ export default function createLeadInfoPage(documentProperties: DocumentPropertie
                     "SIDE 1 DETIAL NO.: " + leadInstallReq.side1DetailNum,
                 ],
                 [
-                    "ORDER: " + sequenceInfo.order,
+                    "WORK ORDER: " + sequenceInfo.order,
                     "PART 1: " + sequenceInfo.part1,
                     "CAST LEAD THICKNESS: " + leadInstallReq.castLeadThickness,
                     "SIDE 1 JOINT URFACE INDEX:" + leadInstallReq.side1Jsi
@@ -64,7 +64,7 @@ export default function createLeadInfoPage(documentProperties: DocumentPropertie
 
                 ],
                 [
-                    "NQC/NON: " + sequenceInfo.nqcnon,
+                    "NUC/NON-NUC: " + sequenceInfo.nqcnon,
                     "PART 3: " + sequenceInfo.part3,
                     "EXCLUSION OF INSPECTION PANEL SIDE: " + leadInstallReq.exclusionInspPanelSide,
                     "SIDE 2 JOINT SURFACE INDEX: " + leadInstallReq.side2Jsi

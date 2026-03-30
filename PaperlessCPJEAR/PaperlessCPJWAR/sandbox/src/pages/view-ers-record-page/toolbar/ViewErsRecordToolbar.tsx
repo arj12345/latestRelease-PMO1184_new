@@ -775,7 +775,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
                         Initialize Joint
                     </MenuItem>
                     <MenuItem disabled={disableConvertToDesktop} onClick={handleConvertToDesktopClick}>
-                        Convert to Desktop
+                        Uninitialize
                     </MenuItem>
                     {!isStructural && <Divider/>}
                     {!isStructural &&
