@@ -8,10 +8,11 @@ import {
     DEFAULT_ERROR_ALERT_MESSAGE, INITIAL_CPJ_ROUTING,
     Labels,
     NO_PROCEDURES_MESSAGE,
-    NO_PROCEDURES_TITLE, P2_FIT, PIP_TRADE_RTI_P1,
+    NO_PROCEDURES_TITLE, P2_FIT, P2_REFIT_BASE_MAT_5X_VT, P2_TACK, P2_WELD_ROOT_LAYER, PIP_TRADE_RTI_P1,
     PROCESS_TYPES, ROASSIGN,
     SEARCH_ERROR_ALERT_MESSAGE,
-    SEARCH_ERROR_ALERT_TITLE
+    SEARCH_ERROR_ALERT_TITLE,
+    WELDINT_OR_FINAL
 } from "../../constants/Strings";
 import {
     BottomNavigation,
@@ -66,14 +67,14 @@ import getProcessType, {allLEADTypes, getCurrentRouting, getRelatedXREFsUNSAT} f
 import {ReworkDrawer} from "./content/RoutingsContent/accordions/accordion/drawer/ReworkDrawer";
 import {EditorialDrawer} from "./content/RoutingsContent/accordions/accordion/drawer/EditorialDrawer";
 import {AppContext} from "../../utils/LayoutWrapper";
-import { allCPJ, isFlexHose, poly } from "../../utils/processTypeChecks";
+import { allCPJ, cpjP2, isFlexHose, poly } from "../../utils/processTypeChecks";
 import {getRelatedXREFAndSeqAtStatusLevel, handleF1} from "./signatures/helpers";
 import {buddyCheckSameBadge, getNumberOfStations, isGoodSign, isSuperUser} from "./signatures/utils";
 import {ValidateCpjPqsParameters} from "../../model/ers/Ers";
 import { SignaturesContent } from "./content/SignaturesContent/SignatureContent";
 import {isN811InspectionRouting, isN834InspectionRouting} from "../../utils/signatures";
 import { getErrorByCode, processErrorByCodeAndLog } from "../../redux/selectors/errorCodes/errorCodeUtil";
-
+import {dispatch278PQSCheckP2} from "./pqs278Check";
 
 interface TabPanelProps {
     children?: React.ReactNode;
@@ -358,6 +359,15 @@ export default function ViewErsRecordPage() {
 
                 dispatchPQSCheck(payload)
 
+            }
+
+            if(cpjP2(processType) && (
+                currentRouting === P2_TACK ||
+                currentRouting === P2_WELD_ROOT_LAYER ||
+                currentRouting === WELDINT_OR_FINAL ||
+                currentRouting === P2_REFIT_BASE_MAT_5X_VT
+            )){
+                dispatch278PQSCheckP2(dispatch, userInfo?.badge || "", handleAddAlert)
             }
 
 
@@ -753,6 +763,7 @@ export default function ViewErsRecordPage() {
 
             })
     }
+
 
     function handleCloseAlertDialog() {
         const alertDialogProps: AlertDialogProps = {

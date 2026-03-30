@@ -38,6 +38,7 @@ import {
     P1_FILE_RT_FILM_PACKS, P2_BASE_MAT_WELD_BUILD_UP,
     P2_FIT,
     P2_RECORDS_REVIEW,
+    P2_REFIT_BASE_MAT_5X_VT,
     P2_REFIT,
     P2_TACK,
     P2_WELD_ROOT_LAYER,
@@ -90,7 +91,7 @@ import getProcessType, {
     getRelatedXREFsUNSAT
 } from "../../../utils/ers";
 import {AppContext} from '../../../utils/LayoutWrapper';
-import {allCPJ, isFlexHose, isStructural, paperlessProcessType, poly, polyOrLead} from "../../../utils/processTypeChecks";
+import {allCPJ, cpjP2, isFlexHose, isStructural, paperlessProcessType, poly, polyOrLead} from "../../../utils/processTypeChecks";
 import SignRoutingStepDrawer from "../signatures/SignRoutingStepDrawer";
 import {ConvertToDesktop} from "./adminActions/ConvertToDesktop";
 import {InitializeXREF} from "./adminActions/InitializeXREF";
@@ -641,6 +642,19 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
         let n834routing = isN834InspectionRouting(currentRouting)
         let n811routing = isN811InspectionRouting(currentRouting)
         if((n834routing || n811routing) && !isSuperUser){
+            if(pqsErrorsRequest && !pqsErrorsRequest.isFetching){
+                const pqsData = pqsErrorsRequest?.data
+                const error = pqsErrorsRequest?.error
+                if(pqsData?.isqualifiedoutput?.isqualifiedlist[0]?.isqualified == false){
+                    return true
+                }
+                else if(error){
+                    return true
+                }
+            }
+        }
+
+        if(cpjP2(processType) && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_REFIT_BASE_MAT_5X_VT) && !isSuperUser){
             if(pqsErrorsRequest && !pqsErrorsRequest.isFetching){
                 const pqsData = pqsErrorsRequest?.data
                 const error = pqsErrorsRequest?.error

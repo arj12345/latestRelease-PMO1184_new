@@ -660,6 +660,22 @@ export const checkForCorrectiveSignAdditionalReqs = ({ additionalRequirements }:
   return disableOQE;
 };
 
+export const getTechSheetFromOqe = (signatureNonStructuralForm: RoutingTypeOqe[]) => {
+  const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
+  //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index and that will give us just the tech sheet
+  const techSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
+
+  return techSheet
+}
+
+export const getTechSheetRevisionFromOqe = (signatureNonStructuralForm: RoutingTypeOqe[]) => {
+  const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
+  //Grabbing the second index (1) will get us the "Rev A" part, and then we do .at(-1) to get the last character in that string "A"
+  let techniqueSheetRev = techSheetAndRev ? techSheetAndRev.split("-").at(1).at(-1).trim() : ""
+
+  return techniqueSheetRev
+}
+
 //PMO-1184 Drop 3 For "Thickest mem is part 1" and "Thickest mem is part 2" oqes we only want to enable them if the TECH_SHEET_USED oqe has Y09A02, Y09H01, Y09H05, Y10H01, Y10F01, or Y10F02
 export const checkForSpecificWeldProcs = (field: RoutingTypeOqe, signatureNonStructuralForm: RoutingTypeOqe[]) => {
 

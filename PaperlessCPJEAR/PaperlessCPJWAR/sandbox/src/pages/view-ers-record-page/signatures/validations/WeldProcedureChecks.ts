@@ -20,6 +20,7 @@ import { RequiredValidations } from "../../../../model/internal/Miscellaneous";
 import { getCpjMic, updateCpjWeldQual, validateCpjPqs } from "../../../../redux/actions";
 import { DispatchType } from "../../../../redux/store";
 import { ErrorsAndWarnings, ErrorType, WarningType } from "../SignRoutingStepDrawer";
+import {getTechSheetFromOqe, getTechSheetRevisionFromOqe} from "../utils";
 
 export const welderQualValidationRequired = (requiredValidations: RequiredValidations[]) => {
 
@@ -164,12 +165,9 @@ export const validateWelderQuals = async (dispatch: DispatchType, userInfo: User
 
   try {
 
-    const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
-    //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index (0) and that will give us just the tech sheet
-    const techniqueSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
+    const techniqueSheet = getTechSheetFromOqe(signatureNonStructuralForm)
     const previoustechniqueSheetRev = signatureNonStructuralForm.find((oqe) => oqe.oqe === "TECH_SHEET_REV")?.value
-    //Grabbing the second index (1) will get us the "Rev A" part, and then we do .at(-1) to get the last character in that string "A"
-    let techniqueSheetRev = techSheetAndRev ? techSheetAndRev.split("-").at(1).at(-1).trim() : ""
+    let techniqueSheetRev = getTechSheetRevisionFromOqe(signatureNonStructuralForm)
 
 
     // If the user populated the "Enter technique sheet revision if a previous revision was used", use that instead of what was in the TECH_SHEET_USED dropdown

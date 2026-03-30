@@ -23,6 +23,7 @@ import {checkForWeldEngOverride} from "../../../../utils/overrides";
 import {Override} from "../../../../model/internal/Miscellaneous";
 import {UserInfo} from "os";
 import {checkForFinalLayerConsistency} from "./validateP2";
+import {getTechSheetFromOqe} from "../utils";
 
 export const validateP1Services = async (signValidationProps: SignDrawerValidationProps) => {
 
@@ -47,9 +48,7 @@ export const validateP1Services = async (signValidationProps: SignDrawerValidati
     }
 
     if (currentRouting === P1_WELDROOT || currentRouting === P1_TACK || currentRouting === WELDINT_OR_FINAL) {
-        const techSheetAndRev = signatureNonStructuralForm.find(oqe => oqe.oqe === "TECH_SHEET_USED")?.value
-        //techSheetAndRev is formatted "Y09A02 - Rev A" so we will split these grab the value at the first index and that will give us just the tech sheet
-        const techSheet = techSheetAndRev ? techSheetAndRev.split("-").at(0).trim() : ""
+        const techSheet = getTechSheetFromOqe(signatureNonStructuralForm)
         await validatePreHeatInterpass(dispatch, ersInfo, setErrors, signatureNonStructuralForm, true, errorsAndWarnings, techSheet)
     }
 
