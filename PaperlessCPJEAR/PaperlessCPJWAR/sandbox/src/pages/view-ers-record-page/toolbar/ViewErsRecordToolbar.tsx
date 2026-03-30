@@ -34,7 +34,7 @@ import {
     INITIAL_CPJ_ROUTING,
     JFP1,
     JFP2, P1_CONSUMABLE_INSERT,
-    P1_FILE_RT_FILM_PACKS, P2_FIT, P2_RECORDS_REVIEW, P2_REFIT, P2_TACK, PROCESS_TYPES
+    P1_FILE_RT_FILM_PACKS, P2_FIT, P2_GRADE_A, P2_RECORDS_REVIEW, P2_REFIT, P2_TACK, PROCESS_TYPES
 } from "../../../constants/Strings";
 import {MapRoutes, ROUTES} from "../../../constants/Urls";
 import {PrintPDFReport} from "../../../pdfReports/PrintPDFReport";
@@ -188,15 +188,26 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
 
     const polyBayReqsResponse = useSelector((state: RootState) => selectErsPolyInstallRequirements(state, xref || "", selectedSequence));
     const polyBayReqData = polyBayReqsResponse?.data
-
+    
     const isBadgeMismatchCorrective = correctiveSign && checkForBadgeMismatchCorrective(isSuperUser, routingPendingSign, userData, currentRouting, overrides || [])
-
+    const isGradeADeptUnauthorized = currentRouting === P2_GRADE_A && !['423', '936'].includes(userData?.departmentnumber ?? '');
     const overallSeqData = useSelector((state: RootState) => selectERSOverallSeqData(state, xref || ''))?.data;
     const pqsErrorsRequest = useSelector((state: RootState) => selectValidateCpjPqsRequest(state, userBadge, "000", false));
     const pqsErrorsRequestWithPosition = useSelector((state: RootState) => selectValidateCpjPqsRequest(state, userBadge, "000", true));
     const welderQualErrorsRequest = useSelector((state: RootState) => selectUpdateWelderQualRequest(state));
 
     const multipleSignersResponse = useSelector((state: RootState) => selectValidateMultipleSignersRequest(state, xref || '', selectedSequence || '', processType, currentRouting || "", userBadge));
+
+    useEffect(() => {
+        if (isGradeADeptUnauthorized) {
+            handleAddAlert({
+                key: "GradeADeptUnauthorized",
+                severity: "warning",
+                title: "You're not authorized to sign!",
+                message: "Your department is not authorized to sign this GRADE A routing. Only departments 423 and 936 are permitted."
+            });
+        }
+    }, [isGradeADeptUnauthorized]);
 
     useEffect(() => {
         if(permissions && overrides && isBadgeMismatchCorrective){
@@ -588,7 +599,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
 
     const isSignButtonDisabled = () => {
 
-        if(!isCurrentSequence || !canUserSignRecord){
+        if(!isCurrentSequence || !canUserSignRecord || isGradeADeptUnauthorized){
             return true
         }
 
