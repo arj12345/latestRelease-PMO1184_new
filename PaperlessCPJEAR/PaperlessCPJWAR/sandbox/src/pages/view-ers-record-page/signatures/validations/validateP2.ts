@@ -269,31 +269,22 @@ export function validateFillerCollectionTypesAndSizes(signatureNonStructuralForm
 
             for(let fillerMat of fillerMaterials){
                 if(!validConsumableInserts.has(fillerMat.oqeValue?.trim())){
-                    errorsAndWarnings.errors=true
-                    setErrors((prev) => ({ ...prev, [fillerMat.oqeName]: `Invalid entry. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
-
+                    errorsAndWarnings.warnings=true
+                    setWarnings((prev) => ({ ...prev, [fillerMat.oqeName]: `Consumable Insert Material Type ${fillerMat.oqeValue?.trim()} entered is invalid. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
                 }
             }
 
             for(let fillerSize of fillerSizes){
                 if(!validInsertSizes.has(fillerSize.oqeValue?.trim())){
-                    errorsAndWarnings.errors=true
-                    setErrors((prev) => ({ ...prev, [fillerSize.oqeName]: `Invalid entry. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
+                    errorsAndWarnings.warnings=true
+                    setWarnings((prev) => ({ ...prev, [fillerSize.oqeName]: `Consumable Insert Size ${fillerSize.oqeValue?.trim()} entered is invalid. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
 
                 }
             }
         }
         else{
-            for(let fillerMat of fillerMaterials){
-                errorsAndWarnings.errors=true
-                setErrors((prev) => ({ ...prev, [fillerMat.oqeName]: `No Valid Insert Material Types found for the selected tech sheet and rev` }));
-
-            }
-
-            for(let fillerSize of fillerSizes){
-                errorsAndWarnings.errors=true
-                setErrors((prev) => ({ ...prev, [fillerSize.oqeName]: `No Valid Insert Material Sizes found for the selected tech sheet and rev` }));
-            }
+            errorsAndWarnings.warnings=true
+            setWarnings((prev) => ({ ...prev, ["FILLER_TYPE_SIZE_WARNING"]: `No Valid Insert Material Types or Sizes found for the selected tech sheet and rev` }));
         }
 
 
@@ -341,51 +332,23 @@ export function validateInsertTypesAndSizes(signatureNonStructuralForm: RoutingT
             })
 
             if(!validConsumableInserts.has(insertMaterialsOqeValue?.trim())){
-                if(isSuper){
-                    errorsAndWarnings.warnings=true
-                    insertMaterials.forEach((insert) => {
-                        setWarnings((prev) => ({ ...prev, ["INSERT_TYPE_WARNING"]: `Consumable Insert Material Type ${insert.oqeValue} entered is invalid. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
-                    })
-                }
-                else{
-                    errorsAndWarnings.errors=true
-                    insertMaterials.forEach((insert) => {
-                        setErrors((prev) => ({ ...prev, [insert.oqeName]: `Invalid entry. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
-                    })
-                }
+                errorsAndWarnings.warnings=true
+                insertMaterials.forEach((insert) => {
+                    setWarnings((prev) => ({ ...prev, ["INSERT_TYPE_WARNING"]: `Consumable Insert Material Type ${insert.oqeValue} entered is invalid. Valid Consumable Insert Material Types: ${Array.from(validConsumableInserts).join(', ')}` }));
+                })
             }
 
             if(!validInsertSizes.has(insertSizesOqeValue?.trim())){
-                if(isSuper){
-                    errorsAndWarnings.warnings=true
-                    insertSizes.forEach((insert) => {
-                        setWarnings((prev) => ({ ...prev, ["INSERT_SIZE_WARNING"]: `Consumable Insert Size ${insert.oqeValue} entered is invalid. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
-                    })
-                }
-                else{
-                    errorsAndWarnings.errors=true
-                    insertSizes.forEach((insert) => {
-                        setErrors((prev) => ({ ...prev, [insert.oqeName]: `Invalid entry. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
-                    })
-                }
+                errorsAndWarnings.warnings=true
+                insertSizes.forEach((insert) => {
+                    setWarnings((prev) => ({ ...prev, ["INSERT_SIZE_WARNING"]: `Consumable Insert Size ${insert.oqeValue} entered is invalid. Valid Consumable Insert Sizes: ${Array.from(validInsertSizes).join(', ')}` }));
+                })
             }
 
         }
         else{
-            if(isSuper){
-                errorsAndWarnings.warnings=true
-                setWarnings((prev) => ({ ...prev, ["INSERT_TYPE_SIZE_WARNING"]: "No Weld Procedures to validate Consumable Insert Material Type and Insert Size. Check to see if one was selected (ACT = 'S' or 'M')" }));
-            }
-            else{
-                errorsAndWarnings.errors=true
-                insertMaterials.forEach((insert) => {
-                    setErrors((prev) => ({ ...prev, [insert.oqeName]: "No Weld Procedures to validate against. Check to see if one was selected (ACT = 'S' or 'M')" }));
-                })
-                insertSizes.forEach((insert) => {
-                    setErrors((prev) => ({ ...prev, [insert.oqeName]: "No Weld Procedures to validate against. Check to see if one was selected (ACT = 'S' or 'M')" }));
-                })
-
-            }
+            errorsAndWarnings.warnings=true
+            setWarnings((prev) => ({ ...prev, ["INSERT_TYPE_SIZE_WARNING"]: "No Weld Procedures to validate Consumable Insert Material Type and Insert Size. Check to see if one was selected (ACT = 'S' or 'M')" }));
         }
 
 
