@@ -1,4 +1,4 @@
-import {ThemeProviderContext} from "@d604/origin-ui";
+import { ThemeProviderContext } from "@d604/origin-ui";
 import {
     ArrowDropDown,
     DriveFileRenameOutlineOutlined,
@@ -17,13 +17,15 @@ import {
     IconButton,
     Menu,
     MenuItem,
-    styled,
     Tooltip,
+    styled,
     useTheme
 } from '@mui/material';
-import React, {useContext, useEffect, useMemo, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import {useLocation, useNavigate, useParams} from "react-router-dom";
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import ThemedLink from "../../../components/custom-components/ThemedLink";
+import FlexHoseDialog from "../../../components/flexHoseReports/FlexHoseDialog";
 import {
     AUTHORIZATION_TABLE_WP_VALIDATION,
     BUDDYCHECK,
@@ -35,41 +37,40 @@ import {
     JFP1,
     JFP2,
     P1_CONSUMABLE_INSERT,
-    P1_FILE_RT_FILM_PACKS, P2_BASE_MAT_WELD_BUILD_UP,
+    P1_FILE_RT_FILM_PACKS,
     P2_FIT,
+    P2_GRADE_A,
     P2_RECORDS_REVIEW,
-    P2_REFIT_BASE_MAT_5X_VT,
     P2_REFIT,
     P2_TACK,
-    P2_WELD_ROOT_LAYER,
-    PROCESS_TYPES,
-    WELDINT_OR_FINAL
+    PROCESS_TYPES
 } from "../../../constants/Strings";
-import {MapRoutes, ROUTES} from "../../../constants/Urls";
-import {PrintPDFReport} from "../../../pdfReports/PrintPDFReport";
+import { MapRoutes, ROUTES } from "../../../constants/Urls";
+import { RelatedXref, SignatureWithOQESAndFiller } from "../../../model";
+import { Override } from "../../../model/internal/Miscellaneous";
+import { ExpiredCornerStone } from "../../../model/internal/Validations";
+import { PrintPDFReport } from "../../../pdfReports/PrintPDFReport";
 import {
     getCornerStoneExpired,
     getERSDetails,
     getERSInfo,
     getERSOverallData, getERSShieldingLeadReq, getERSShieldingPolyReq,
     getRequiredValidations,
-    searchXREFsByHullOrSystemTypeOrLeadTrade,
     setCutChitDrawerOpen,
     setIncomingDrawer,
     setSignDrawerOpen, updateCpjTestConsumable,
     updateFavoriteErslist
 } from '../../../redux/actions';
 import {
-    selectCornerStoneExpired,
     selectCPJSignatures,
+    selectCornerStoneExpired,
     selectCutChitDrawerOpenState,
+    selectERSOverallSeqData,
     selectEditorialDrawerOpenState,
     selectErsDetails,
     selectErsInfo,
-    selectERSOverallSeqData,
     selectErsPolyInstallRequirements,
     selectErsRelatedShielding,
-    selectHullOrSystemTypeOrLeadTradeSearchRequest,
     selectMyInfo,
     selectNumberOfLayers,
     selectOverrides,
@@ -83,36 +84,29 @@ import {
     selectValidateCpjPqsRequest,
     selectValidateMultipleSignersRequest
 } from "../../../redux/selectors";
-import {DispatchType, RootState} from '../../../redux/store';
+import { DispatchType, RootState } from '../../../redux/store';
+import { AppContext } from '../../../utils/LayoutWrapper';
 import getProcessType, {
     allLEADTypes,
     checkForBadgeMismatchCorrective, filterComments,
     getCurrentRouting,
     getRelatedXREFsUNSAT
 } from "../../../utils/ers";
-import {AppContext} from '../../../utils/LayoutWrapper';
-import {allCPJ, cpjP2, isFlexHose, isStructural, paperlessProcessType, poly, polyOrLead} from "../../../utils/processTypeChecks";
+import { allCPJ, isFlexHose, paperlessProcessType, poly, polyOrLead } from "../../../utils/processTypeChecks";
+import { isN811InspectionRouting, isN834InspectionRouting } from "../../../utils/signatures";
 import SignRoutingStepDrawer from "../signatures/SignRoutingStepDrawer";
-import {ConvertToDesktop} from "./adminActions/ConvertToDesktop";
-import {InitializeXREF} from "./adminActions/InitializeXREF";
-import {CutChitDrawer} from "./drawer/CutChitDrawer";
-import {ViewErsRecordToolbarProps} from './ViewErsRecordToolbarProps';
-import ThemedLink from "../../../components/custom-components/ThemedLink";
-import {ExpiredCornerStone} from "../../../model/internal/Validations";
-import {Override} from "../../../model/internal/Miscellaneous";
-import {RelatedXref, SignatureWithOQESAndFiller} from "../../../model";
-import {buddyCheckSameBadge, findPendingSigns} from "../signatures/utils";
-import {getPQSErrors, pqsRoutingValidationRequired} from "../signatures/validations/PQSChecks";
-import {cornerStoneValidationRequired} from "../signatures/validations/CornerstoneChecks";
+import { getRelatedXREFAndSeqAtStatusLevel } from "../signatures/helpers";
+import { buddyCheckSameBadge, findPendingSigns } from "../signatures/utils";
+import { cornerStoneValidationRequired } from "../signatures/validations/CornerstoneChecks";
+import { getPQSErrors, pqsRoutingValidationRequired } from "../signatures/validations/PQSChecks";
 import {
     getRequiredValidationForWeldProcedures,
     getWeldProceduresQualificationErrors
 } from "../signatures/validations/WeldProcedureChecks";
-import {getRelatedXREFAndSeqAtStatusLevel} from "../signatures/helpers";
-import {isN811InspectionRouting, isN834InspectionRouting} from "../../../utils/signatures";
-import { FlexHoseReport } from "../../../components/flexHoseReports/FlexHoseReport";
-import { SystemTypeAndLeadTradeSearchResultsState } from "../../../model/ers/ErsSearch";
-import FlexHoseDialog from "../../../components/flexHoseReports/FlexHoseDialog";
+import { ViewErsRecordToolbarProps } from './ViewErsRecordToolbarProps';
+import { ConvertToDesktop } from "./adminActions/ConvertToDesktop";
+import { InitializeXREF } from "./adminActions/InitializeXREF";
+import { CutChitDrawer } from "./drawer/CutChitDrawer";
 
 const IconWrapper = styled(Icon)(({theme}) => ({
     color: theme.palette.text.secondary,
@@ -199,13 +193,24 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
     const polyBayReqData = polyBayReqsResponse?.data
 
     const isBadgeMismatchCorrective = correctiveSign && checkForBadgeMismatchCorrective(isSuperUser, routingPendingSign, userData, currentRouting, overrides || [])
-
+    const isGradeADeptUnauthorized = currentRouting === P2_GRADE_A && !['423', '936'].includes(userData?.departmentnumber ?? '');
     const overallSeqData = useSelector((state: RootState) => selectERSOverallSeqData(state, xref || ''))?.data;
     const pqsErrorsRequest = useSelector((state: RootState) => selectValidateCpjPqsRequest(state, userBadge, "000", false));
     const pqsErrorsRequestWithPosition = useSelector((state: RootState) => selectValidateCpjPqsRequest(state, userBadge, "000", true));
     const welderQualErrorsRequest = useSelector((state: RootState) => selectUpdateWelderQualRequest(state));
 
     const multipleSignersResponse = useSelector((state: RootState) => selectValidateMultipleSignersRequest(state, xref || '', selectedSequence || '', processType, currentRouting || "", userBadge));
+
+    useEffect(() => {
+        if (isGradeADeptUnauthorized) {
+            handleAddAlert({
+                key: "GradeADeptUnauthorized",
+                severity: "warning",
+                title: "You're not authorized to sign!",
+                message: "Your department is not authorized to sign this GRADE A routing. Only departments 423 and 936 are permitted."
+            });
+        }
+    }, [isGradeADeptUnauthorized]);
 
     useEffect(() => {
         if(permissions && overrides && isBadgeMismatchCorrective){
@@ -472,7 +477,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
 
     function handleSignRecordClick() {
 
-        if((processType === PROCESS_TYPES.P1 && currentRouting === P1_CONSUMABLE_INSERT) || (processType === PROCESS_TYPES.P2 && (currentRouting === P2_FIT || currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP))){
+        if((processType === PROCESS_TYPES.P1 && currentRouting === P1_CONSUMABLE_INSERT) || (processType === PROCESS_TYPES.P2 && (currentRouting === P2_FIT || currentRouting === P2_TACK))){
             retrieveConsumableInsertValuesForWeldProc()
         }
 
@@ -597,7 +602,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
 
     const isSignButtonDisabled = () => {
 
-        if(!isCurrentSequence || !canUserSignRecord){
+        if(!isCurrentSequence || !canUserSignRecord || isGradeADeptUnauthorized){
             return true
         }
 
@@ -642,19 +647,6 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
         let n834routing = isN834InspectionRouting(currentRouting)
         let n811routing = isN811InspectionRouting(currentRouting)
         if((n834routing || n811routing) && !isSuperUser){
-            if(pqsErrorsRequest && !pqsErrorsRequest.isFetching){
-                const pqsData = pqsErrorsRequest?.data
-                const error = pqsErrorsRequest?.error
-                if(pqsData?.isqualifiedoutput?.isqualifiedlist[0]?.isqualified == false){
-                    return true
-                }
-                else if(error){
-                    return true
-                }
-            }
-        }
-
-        if(cpjP2(processType) && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_REFIT_BASE_MAT_5X_VT) && !isSuperUser){
             if(pqsErrorsRequest && !pqsErrorsRequest.isFetching){
                 const pqsData = pqsErrorsRequest?.data
                 const error = pqsErrorsRequest?.error
@@ -797,7 +789,7 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
                 </Menu>
             </Grid>
             <Grid item xs={isMobile ? 12 : undefined} style={{ paddingLeft: isMobile ? '' : '.5rem', paddingTop: isMobile ? '1.5rem' : '' }}>
-                <Button style={{ width: '100%' }} onClick={handleSignRecordClick} disabled={!isSuperUser && isSignButtonDisabled()} startIcon={<DriveFileRenameOutlineOutlined />} variant={'contained'}>
+                <Button style={{ width: '100%' }} onClick={handleSignRecordClick} disabled={isSignButtonDisabled()} startIcon={<DriveFileRenameOutlineOutlined />} variant={'contained'}>
                     Sign Record
                 </Button>
             </Grid>

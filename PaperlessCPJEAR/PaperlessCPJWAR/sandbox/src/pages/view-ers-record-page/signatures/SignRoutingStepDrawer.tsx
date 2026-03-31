@@ -484,8 +484,6 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
   const [signatureType, setSignatureType] = React.useState<SignType>(initialSignTypeSelection);
 
   const userInfo = useSelector((state: RootState) => selectMyInfo(state))?.data as User;
-  const isGradeADeptRestricted = processType === PROCESS_TYPES.P2 && currentRouting === P2_GRADE_A &&
-  userInfo?.departmentnumber !== '423' && userInfo?.departmentnumber !== '936'
   const pendingSignaturesResponse = useSelector((state: RootState) => selectPendingSignatures(state, xref, ersDetails.sequence));
   const pendingSignatures = pendingSignaturesResponse?.data;
   const permissions = useSelector((state: RootState) => selectPermissions(state, processType));
@@ -2571,7 +2569,7 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
           )}
         </DrawerContainer>
         <div style={{ padding: '1rem 1.5rem' }}>
-          <Button disabled={isSubmitDisabled || isValidating || isSignOffLoading || isLoading || isGradeADeptRestricted} variant='contained' fullWidth onClick={handleExecuteSign}>
+          <Button disabled={isSubmitDisabled || isValidating || isSignOffLoading || isLoading} variant='contained' fullWidth onClick={handleExecuteSign}>
             Submit {isSignOffLoading || isValidating ? <CircularProgress sx={{ marginLeft: '.25rem' }} size={25} /> : ''}
           </Button>
         </div>
