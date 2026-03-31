@@ -119,7 +119,7 @@ export function ConvertToDesktop({ ersDetails, open, setConvertToDesktop }: Conv
       <ThisMayTakeFewMinutes open={isConverting} message={"Converting record..."} />
       <AlertDialog
         variant="warning"
-        title="Convert to Desktop?"
+        title="Uninitialize?"
         message={`This will change the Next Job to ${processTypeNextJob} and the status to NOT ISSUED`}
         open={open}
         onClose={() => setErrorMessage('')}

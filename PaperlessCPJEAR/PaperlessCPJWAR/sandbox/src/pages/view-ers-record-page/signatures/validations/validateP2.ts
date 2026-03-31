@@ -94,7 +94,7 @@ export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures:
         checkForFinalLayerConsistency(oqe, signatures, currentLayer, errorsAndWarnings, setErrors)
     }
     if (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL) {
-        preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings)
+        preHeat2andInterpass2Required(ersInfo, signatureType, oqe, setErrors, errorsAndWarnings, signatureNonStructuralForm)
     }
 
 }

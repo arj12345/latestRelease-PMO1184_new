@@ -50,7 +50,7 @@ export default function createPolyInfoPage(documentProperties: DocumentPropertie
 
             ],
             [
-                "ORDER: " + sequenceInfo.order,
+                "WORK ORDER: " + sequenceInfo.order,
                 "PART2#: " + sequenceInfo.part2,
                 "SWSS STATUS: " + sequenceInfo.swssStatus,
                 "MINIMUM NEUTRON SHLD THK T1:" + polyInstallReq.minNeutronShieldThickness1
@@ -79,7 +79,7 @@ export default function createPolyInfoPage(documentProperties: DocumentPropertie
                 "MINIMUM NEUTRON SHLD THK T2: " + polyInstallReq.minNeutronShieldThickness2
             ],
             [
-                "NQC/NON: " + sequenceInfo.nqcnon,
+                "NUC/NON-NUC: " + sequenceInfo.nqcnon,
                 "REMARKS: " + polyInstallReq.remarks,
                 "",
                 "NO. OF SPACER WASHER LAYERS T2: " + polyInstallReq.washerLayers2
