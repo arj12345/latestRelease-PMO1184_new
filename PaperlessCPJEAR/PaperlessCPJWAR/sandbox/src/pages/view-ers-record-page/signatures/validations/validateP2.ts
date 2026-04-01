@@ -410,7 +410,8 @@ export const fillerMaterialSizeFormatCheck = (oqe: RoutingTypeOqe, errorsAndWarn
                 if(!isValidRange || !isValidFormat){
                     if(isSuper){
                         errorsAndWarnings.warnings = true;
-                        setWarnings((prev) => ({ ...prev, [getFillersName(collectionCount.toString(), "Size")]: `Filler Material Size must be in format X.XXX (0.001 - 9.999)` }));
+                        //For the warning added "_Format" to the end of the key name, so it does not conflict with the other filler mat size warnings
+                        setWarnings((prev) => ({ ...prev, [getFillersName(collectionCount.toString(), "Size") + "_Format"]: `Material Size for Filler ${collectionCount.toString()} must be in format X.XXX (0.001 - 9.999)` }));
                     }
                     else{
                         errorsAndWarnings.errors = true;
