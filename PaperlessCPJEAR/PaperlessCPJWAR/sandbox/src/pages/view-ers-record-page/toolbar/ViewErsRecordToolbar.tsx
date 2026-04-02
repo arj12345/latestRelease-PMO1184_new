@@ -41,6 +41,9 @@ import {
     P2_FIT,
     P2_GRADE_A,
     P2_RECORDS_REVIEW,
+    P2_REFIT_BASE_MAT_5X_VT,
+    P2_WELD_ROOT_LAYER,
+    WELDINT_OR_FINAL,
     P2_REFIT,
     P2_TACK,
     PROCESS_TYPES
@@ -92,7 +95,7 @@ import getProcessType, {
     getCurrentRouting,
     getRelatedXREFsUNSAT
 } from "../../../utils/ers";
-import { allCPJ, isFlexHose, paperlessProcessType, poly, polyOrLead } from "../../../utils/processTypeChecks";
+import { allCPJ, cpjP2, isFlexHose, paperlessProcessType, poly, polyOrLead } from "../../../utils/processTypeChecks";
 import { isN811InspectionRouting, isN834InspectionRouting } from "../../../utils/signatures";
 import SignRoutingStepDrawer from "../signatures/SignRoutingStepDrawer";
 import { getRelatedXREFAndSeqAtStatusLevel } from "../signatures/helpers";
@@ -658,6 +661,20 @@ export function ViewErsRecordToolbar(props: ViewErsRecordToolbarProps) {
                 }
             }
         }
+
+        if(cpjP2(processType) && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_REFIT_BASE_MAT_5X_VT) && !isSuperUser){
+            if(pqsErrorsRequest && !pqsErrorsRequest.isFetching){
+                const pqsData = pqsErrorsRequest?.data
+                const error = pqsErrorsRequest?.error
+                if(pqsData?.isqualifiedoutput?.isqualifiedlist[0]?.isqualified == false){
+                    return true
+                }
+                else if(error){
+                    return true
+                }
+            }
+        }
+
 
         if(currentRouting === BUDDYCHECK && userData && buddyCheckSameBadge(userData, signatures) && !isSuperUser){
             return true
