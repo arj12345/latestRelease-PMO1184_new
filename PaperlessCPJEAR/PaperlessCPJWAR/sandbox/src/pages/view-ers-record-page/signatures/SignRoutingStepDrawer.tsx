@@ -228,7 +228,7 @@ import {getFillersName} from "../../../utils/signatures";
 import {DRAWER_WIDTH} from "@d604/origin-ui/dist/utils/constants";
 import { AppContext } from '../../../utils/LayoutWrapper';
 import DateOQE from "./oqes/DateOQE";
-import { processErrorByCodeAndLog } from '../../../redux/selectors/errorCodes/errorCodeUtil';
+import { getUnauthorizedErrorCode, processErrorByCodeAndLog } from '../../../redux/selectors/errorCodes/errorCodeUtil';
 import {CardCommentAdapter} from "../content/RoutingsContent/card/helper/CardCommentAdapter";
 import {AccordionRoutingToCardCommentAdapter} from "../content/RoutingsContent/card/helper/AccordionRoutingToCardCommentAdapter";
 import {AccordionRouting} from "../../../model/general/AccordionRouting";
@@ -2206,7 +2206,7 @@ export default function SignRoutingStepDrawer({ }: SignRoutingStepDrawerProps) {
               errorCode: ``
             }
 
-            processErrorByCodeAndLog(dispatch, alertDialogProps, allErrorCodes, "MCPJP2003", logEntry)
+            processErrorByCodeAndLog(dispatch, alertDialogProps, allErrorCodes, getUnauthorizedErrorCode(signatureType, currentRouting, processType), logEntry)
           }
           else{
             alertDialogProps.title = DEFAULT_ERROR_ALERT_TITLE;
