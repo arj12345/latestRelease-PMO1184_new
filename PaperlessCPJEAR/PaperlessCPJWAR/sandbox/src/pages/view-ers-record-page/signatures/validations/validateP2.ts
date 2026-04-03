@@ -75,9 +75,14 @@ export const validateP2 = (ersDetails: ErsDetails, ersInfo: ErsInfo, signatures:
     requiredValidations: RequiredValidations[], signatureNonStructuralForm: RoutingTypeOqe[], errorsAndWarnings: ErrorsAndWarnings,
     userInfo: User, currentLayer: string, consInsData: any[], isJointButtWeld: boolean) => {
 
-    if(oqe.oqe === "FILLERS_COLLECTION" && (currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP)){
-        fillerMaterialSizeFormatCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
-        validateFillerCollectionTypesAndSizes(signatureNonStructuralForm, ersDetails, setErrors, errorsAndWarnings, setWarnings, isSuper, currentRouting, consInsData, isJointButtWeld)
+    if(currentRouting === P2_TACK || currentRouting === P2_WELD_ROOT_LAYER || currentRouting === WELDINT_OR_FINAL || currentRouting === P2_BASE_MAT_WELD_BUILD_UP){
+        if(oqe.oqe === "FILLERS_COLLECTION"){
+            fillerMaterialSizeFormatCheck(oqe, errorsAndWarnings, setErrors, setWarnings, isSuper)
+            validateFillerCollectionTypesAndSizes(signatureNonStructuralForm, ersDetails, setErrors, errorsAndWarnings, setWarnings, isSuper, currentRouting, consInsData, isJointButtWeld)
+        }
+        if(oqe.oqe === "WELD_PROCESS"){
+            validateWeldProcess(oqe, signatureNonStructuralForm, setErrors, errorsAndWarnings, ersDetails)
+        }
     }
     //PMO-1184 Drop 3 For bimetallic cases, we will be calling a service for the preheat checks, we will call a front end check on the interpass here
     if(oqe.oqe === "INTERPASS_1" || oqe.oqe === "INTERPASS_2") {
@@ -194,6 +199,30 @@ const filterDataBasedOnRouteJointTypeTechSheet = (currentRouting: string, consIn
     //If XREF is Not Butt Weld (e.g. Socket Weld, WS) then use unique sets for the following values returned "weldconsumable": "308L-16   " "weldwiresize": "0.094", no filtering needed for this scenario
 
     return filteredConsInsData
+}
+
+//PMO-1184 Drop 3 When the user selects a Weld Process we need to check against the weld procedure they selected in the sign drawer to make sure it is an exact match
+export function validateWeldProcess(oqe: RoutingTypeOqe, signatureNonStructuralForm: RoutingTypeOqe[], setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, ersDetails: ErsDetails){
+
+    // Get all of the weld procedures
+    const weldProcs = ersDetails?.weldProcs
+
+    // Get the technique sheet and rev from the TECH_SHEET_USED oqe
+    const techniqueSheet = getTechSheetFromOqe(signatureNonStructuralForm)
+    const techniqueSheetRev = getTechSheetRevisionFromOqe(signatureNonStructuralForm)
+
+    // Get the specific weld proc that matches what is in the sign drawer, then grab the weld process (wp_proc) off of it
+    const weldProcess = weldProcs?.find((p) => (p.wp_tech_sht?.trim() === techniqueSheet && p.wp_revision?.trim() === techniqueSheetRev))?.wp_proc?.trim()
+
+    // Added a step to normalize the weld process, alot of times we found there were 2 spaces like "GTA  A" and that breaks our compare. So we will be replacing all double spaces with a single space
+    const weldProcessNormalized = weldProcess?.replace(/\s+/g, ' ')
+
+    // If our weld process oqe does not match up with the weld process from the tech sheet, it is an error
+    if(oqe.value !== weldProcessNormalized){
+        errorsAndWarnings.errors = true;
+        setErrors((prev) => ({ ...prev, [oqe.oqe]: "The weld process entered does not match the selected weld technique sheet. Please verify the weld process and alert Supervision of the issue prior to proceeding." }));
+    }
+
 }
 
 export function validateFillerCollectionTypesAndSizes(signatureNonStructuralForm: RoutingTypeOqe[], ersDetails: ErsDetails, setErrors: React.Dispatch<React.SetStateAction<ErrorType>>, errorsAndWarnings: ErrorsAndWarnings, setWarnings: React.Dispatch<React.SetStateAction<WarningType>>, isSuper: boolean, currentRouting: string, consInsData: any[], isJointButtWeld: boolean){
